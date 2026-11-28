@@ -309,7 +309,22 @@ function render() {
   const pm = document.getElementById("pm"), nm = document.getElementById("nm");
   if (pm) pm.onclick = () => { ui.mo--; render(); };
   if (nm) nm.onclick = () => { ui.mo++; render(); };
-  document.querySelectorAll("[data-d]").forEach(b => b.onclick = () => { ui.date = b.dataset.d; if (ui.mode !== "manage") trk("yk_4_date"); ui.time = null; render(); });
+  document.querySelectorAll("[data-d]").forEach(b => b.onclick = () => {
+    ui.date = b.dataset.d; if (ui.mode !== "manage") trk("yk_4_date"); ui.time = null; render();
+    // 日付を選んだあと、開始時間のボタンが画面に入るところまでスクロールする（カレンダーの下に隠れて見えないため）
+    const slot = document.querySelector("[data-t]");
+    if (slot) {
+      const r = slot.getBoundingClientRect();
+      if (r.bottom > innerHeight - 24) {
+        // 朝・夜の枠の説明があればその頭から見せる。ただし開始時間のボタンは必ず画面に入れる
+        const note = document.querySelector(".cal")?.nextElementSibling;
+        const yNote = (note || slot).getBoundingClientRect().top + scrollY - 90;
+        const yMin = r.top + scrollY - innerHeight + 140;
+        const y = Math.max(yMin, yNote);
+        if (y > scrollY) scrollTo({ top: y, behavior: "smooth" });
+      }
+    }
+  });
   document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { ui.time = Number(b.dataset.t); if (ui.mode !== "manage") trk("yk_5_time"); render(); });
   if (ui.step === 3) {
     const g = id => document.getElementById(id);
