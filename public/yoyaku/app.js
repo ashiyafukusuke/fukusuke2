@@ -116,9 +116,14 @@ const Q = [
   { k:"hurt",  t:"足にけが・痛み・腫れはありますか？", req:true, o:["ない","ある（下の欄で教えてください）"] },
   { k:"stay",  t:"施術中の会話（任意）", n:"どれを選んでも、強さの確認だけはさせてください。足について気づいたことは、施術のあとにお伝えします。途中で眠ってしまっても大丈夫です。", o:["必要なことだけ","雑談もOK","目を閉じて過ごしたい"] }
 ];
+// 2回目以降は会話の希望だけ（任意）
+const Q2 = [
+  { k:"stay", t:"今日の施術中の会話（任意）", n:"どれを選んでも、強さの確認だけはさせてください。", o:["今日は静かに","今日は軽く話しながら","お任せ"] }
+];
 function qHtml() {
-  return `<div class="qbox"><p>施術の時間は、できるだけ足を揉むことに使いたいと思っています。お手数ですが、この場をお借りして、施術前のご質問をさせてください。</p>
-    ${Q.map(q => `<div class="q"><span>${q.t}${q.req ? `<em style="font-style:normal;color:var(--brand);font-size:11px;margin-left:6px;">必須</em>` : ""}${q.n ? `<small style="display:block;font-weight:normal;color:var(--muted,#777);font-size:12px;margin-top:4px;">${q.n}</small>` : ""}</span><div class="chips">${q.o.map(o =>
+  const list = ui.visit === "first" ? Q : Q2;
+  return `<div class="qbox">${ui.visit === "first" ? `<p>施術の時間は、できるだけ足を揉むことに使いたいと思っています。お手数ですが、この場をお借りして、施術前のご質問をさせてください。</p>` : ""}
+    ${list.map(q => `<div class="q"><span>${q.t}${q.req ? `<em style="font-style:normal;color:var(--brand);font-size:11px;margin-left:6px;">必須</em>` : ""}${q.n ? `<small style="display:block;font-weight:normal;color:var(--muted,#777);font-size:12px;margin-top:4px;">${q.n}</small>` : ""}</span><div class="chips">${q.o.map(o =>
       `<button type="button" class="chip" data-qk="${q.k}" data-qo="${esc(o)}" aria-pressed="${ui.q[q.k] === o}">${esc(o)}</button>`).join("")}</div></div>`).join("")}
   </div>`;
 }
@@ -226,7 +231,7 @@ function render() {
     for (let n = 1; n <= days; n++) {
       const s = `${y}-${pad(mo+1)}-${pad(n)}`, ok = slots(s,c).some(x => !x.taken), cap = ok ? capacity(s,c) : 0;
       const p = ok ? price(c, ui.visit, ui.pay, ahead(s)) : null;
-      const st = !ok ? "" : kindOf(s) === "night" ? `<span class="nt">朝・夜</span>` : cap >= 4 ? "◎" : cap >= 2 ? "▲" : "残1";
+      const st = !ok ? "" : kindOf(s) === "night" ? `<span class="am">朝</span><span class="pm">夜</span>` : cap >= 4 ? "◎" : cap >= 2 ? "▲" : "残1";
       const o = ok && p.eb ? `−${p.eb.toLocaleString()}円` : ok && ahead(s) === 0 ? "当日" : "";
       cells += `<button type="button" class="day" data-d="${s}" ${ok?"":"disabled"} aria-pressed="${ui.date === s}" aria-label="${fmt(s)}${ok?"":"、予約できません"}"><span class="n">${n}</span><span class="s">${st}</span><span class="o">${o}</span></button>`;
     }
@@ -235,7 +240,7 @@ function render() {
       <div class="cal">
         <div class="cal-head"><button type="button" id="pm" ${ui.mo<=0?"disabled":""}>前の月</button><strong>${y}年${mo+1}月</strong><button type="button" id="nm" ${ui.mo>=maxMo?"disabled":""}>次の月</button></div>
         <div class="grid">${cells}</div>
-        <div class="legend"><span>◎ 空きあり</span><span>▲ 空き少なめ</span><span>残1 残り1枠</span><span><span class="nt">朝・夜</span> 朝の枠と夜の特別枠の日（夜は1日1組）</span><span>朝の枠は前日22:00まで</span><span><b>−500円</b> 前日まで</span><span><b>−1,000円</b> 7日以上前</span></div>
+        <div class="legend"><span>◎ 空きあり</span><span>▲ 空き少なめ</span><span>残1 残り1枠</span><span><span class="am">朝</span><span class="pm">夜</span> 朝の枠と夜の特別枠の日（夜は1日1組）</span><span>朝の枠は前日22:00まで</span><span><b>−500円</b> 前日まで</span><span><b>−1,000円</b> 7日以上前</span></div>
       </div>`;
     if (ui.date) {
       const sl = slots(ui.date, c);
@@ -269,7 +274,7 @@ function render() {
         <label class="field">電話番号（必須）<input id="ft" type="tel" maxlength="20" autocomplete="tel" placeholder="09012345678" value="${esc(ui.f.tel)}"></label>
         <p class="note" style="margin:0;border-color:var(--brand);background:var(--tint);">メールアドレスを入れていただくと、<strong>確認メールと前日のご案内</strong>、ご自分で日時の変更・キャンセルができる専用リンクをお送りします。メールアドレスがない場合は、予約完了の画面に出るリンクを控えておいてください。</p>
         <label class="field">メールアドレス（任意）<input id="fe" type="email" maxlength="120" autocomplete="email" placeholder="example@email.com" value="${esc(ui.f.mail)}"></label>
-        ${ui.visit === "first" ? qHtml() : ""}
+        ${qHtml()}
         <label class="field">足や身体のお疲れで気になっていること（任意）<textarea id="fo" maxlength="400" placeholder="疲れた、立ち仕事でふくらはぎが張りやすい、強めが好き、など">${esc(ui.f.memo)}</textarea></label>
         <details class="reread"><summary>「ご予約の前に」をもう一度読む</summary>${rulesHtml()}</details>
         <label class="agree"><input type="checkbox" id="fa" ${ui.f.agree?"checked":""}><span>「ご予約の前に」を確認しました。<small>チェックを入れると予約できます</small></span></label>
@@ -296,7 +301,7 @@ function render() {
   const cm = document.getElementById("copyManage");
   if (cm) cm.onclick = async () => { const u = location.origin + (ui.done && ui.done.manage || ""); try { await navigator.clipboard.writeText(u); cm.textContent = "コピーしました"; } catch { prompt("このURLを控えてください", u); } };
   document.querySelectorAll("[data-v]").forEach(b => b.onclick = () => {
-    ui.visit = b.dataset.v; ui.info = ""; trk("yk_1_visit", { visit: ui.visit }); render();
+    if (ui.visit !== b.dataset.v) ui.q = { first:null, stay:null, hurt:null }; ui.visit = b.dataset.v; ui.info = ""; trk("yk_1_visit", { visit: ui.visit }); render();
     // 選んだあと、コースの一覧が見えるところまで少しスクロールする
     const first = document.querySelector("[data-c]");
     if (first) {

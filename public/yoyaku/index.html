@@ -123,7 +123,12 @@ h3 { font-family:var(--mincho); font-weight:500; font-size:18px; margin:0; }
 .day .o { font-size:9px; font-weight:700; color:var(--brand); line-height:11px; height:11px; letter-spacing:-.02em; }
 .day[aria-pressed="true"] .o { color:var(--paper); }
 .nt { display:inline-block; background:var(--night); color:var(--paper); font-size:9px; padding:0 3px; border-radius:2px; }
+.am, .pm { display:inline-block; box-sizing:border-box; border:1px solid currentColor; background:var(--raised); font-size:9px; font-weight:700; line-height:11px; padding:0 2px; border-radius:1px; }
+.am { color:var(--brand); }
+.pm { color:var(--night); }
+.am + .pm { margin-left:2px; }
 .day[aria-pressed="true"] .nt { background:var(--paper); color:var(--night); }
+.day[aria-pressed="true"] .am, .day[aria-pressed="true"] .pm { background:transparent; color:var(--paper); }
 .legend { display:flex; flex-wrap:wrap; gap:4px 12px; font-size:11px; color:var(--muted); margin-top:10px; padding-top:8px; border-top:1px solid var(--line); }
 .legend b { color:var(--brand); }
 .slots { display:grid; grid-template-columns:repeat(auto-fill,minmax(80px,1fr)); gap:8px; }
