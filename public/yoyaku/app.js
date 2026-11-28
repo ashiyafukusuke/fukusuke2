@@ -512,7 +512,16 @@ async function load() {
     try {
       const r = await fetch("/api/yoyaku/confirm?session_id=" + encodeURIComponent(paid), { cache:"no-store" });
       const j = await r.json();
-      if (j.booking) { ui.done = j.booking; ui.step = 4; if (!j.ok) ui.info = "お支払いの確認がまだ取れていません。少し時間をおいて、このページを開き直してください。"; }
+      if (j.booking) {
+        ui.done = j.booking; ui.step = 4;
+        if (!j.ok) ui.info = "お支払いの確認がまだ取れていません。少し時間をおいて、このページを開き直してください。";
+        // カード事前決済から戻ってきた予約も予約完了として計測（同じ決済は1回だけ）
+        if (j.ok) {
+          let seen = false; const k = "yk_done_" + paid;
+          try { seen = sessionStorage.getItem(k) === "1"; sessionStorage.setItem(k, "1"); } catch {}
+          if (!seen) { try { window.gtag && gtag("event", "yoyaku_complete", { pay: "card", course: j.booking.end - j.booking.start === 90 ? "c90" : j.booking.end - j.booking.start === 40 ? "c40" : "c60", value: j.booking.total, currency: "JPY", yoyaku_source: SOURCE }); } catch {} }
+        }
+      }
       else ui.info = j.error || "お支払いの確認ができませんでした。";
     } catch { ui.info = "お支払いの確認ができませんでした。"; }
   }
