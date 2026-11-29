@@ -1,7 +1,7 @@
 // 営業カレンダー
 // 月ごとに months に追加する。終わった月は表示されなくなる（ページは1時間ごとに作り直される）。
 // days に書いていない日は defaultType として扱う。
-// full: 通し営業 9:00–22:40 / night: 夜の特別枠 21:10–22:40 / closed: 休業
+// full: 通しの日 6:30–22:40 / night: 朝の枠 6:30–9:00・夜の特別枠 21:10–22:40 / closed: 休業
 
 export type DayType = "full" | "night" | "closed";
 
@@ -61,7 +61,7 @@ export const months: MonthCalendar[] = [
       31: "full",
     },
     notes: {},
-    footnote: "年末年始も営業します。1月1日（金・祝）〜3日（日）は通し営業（9:00–22:40）です。",
+    footnote: "年末年始も営業します。1月1日（金・祝）〜3日（日）は通しの日（6:30–22:40）です。",
   },
 ];
 
@@ -74,8 +74,8 @@ export function upcomingMonths(now: Date = new Date()): MonthCalendar[] {
 }
 
 export const dayTypeLabel: Record<DayType, { label: string; time: string }> = {
-  full: { label: "通し営業", time: "9:00–22:40" },
-  night: { label: "夜の特別枠", time: "21:10–22:40" },
+  full: { label: "通しの日", time: "6:30–22:40" },
+  night: { label: "朝の枠・夜の特別枠", time: "6:30–9:00・21:10–22:40" },
   closed: { label: "休業", time: "" },
 };
 

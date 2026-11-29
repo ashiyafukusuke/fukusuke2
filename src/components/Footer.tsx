@@ -52,8 +52,8 @@ export default function Footer() {
         >
           <p><strong>所在地:</strong> 〒202-0001 東京都西東京市ひばりが丘3丁目2−51 HIBARIDO 2F R-09</p>
           <div className="mt-2 text-center leading-relaxed">
-            <p><strong>営業日:</strong> 水・木 9:00〜22:40</p>
-            <p className="text-xs mt-1 text-ink-500">（その他曜日は夜のみ、予約ページの空き枠をご確認ください）</p>
+            <p><strong>営業時間:</strong> 通しの日（主に水・木）6:30〜22:40</p>
+            <p className="text-xs mt-1 text-ink-500">（それ以外の日は朝 6:30〜9:00・夜 21:10〜22:40。予約ページの空き枠をご確認ください）</p>
           </div>
           <div className="mt-6 flex flex-col items-center w-full">
             <p className="text-[13px] font-bold text-ink-700 mb-2">お問い合わせ</p>
