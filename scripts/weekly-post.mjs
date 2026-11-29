@@ -14,13 +14,15 @@ const here = dirname(fileURLToPath(import.meta.url));
 const outDir = join(here, "out");
 mkdirSync(outDir, { recursive: true });
 
-const RESERVE = "https://itakimo-hibarigaoka.stores.jp/reserve/itakimo_hibarigaoka/1983011";
+const RESERVE = "https://www.itakimo.net/yoyaku";
 const WD = ["日", "月", "火", "水", "木", "金", "土"];
+// times: 表示する時間帯（複数あれば朝・夜の2行）。サイトの営業時間（src/app/page.tsx・BusinessCalendar）と合わせる
 const TYPE = {
-  full: { label: "通し営業", time: "9:00 – 22:40" },
-  night: { label: "夜の特別枠", time: "21:10 – 22:40" },
-  closed: { label: "休業", time: "" },
+  full: { label: "通しの日", times: ["6:30 – 22:40"] },
+  night: { label: "朝・夜", times: ["朝 6:30 – 9:00", "夜 21:10 – 22:40"] },
+  closed: { label: "休業", times: [] },
 };
+const txtTime = (t) => t.times.map((x) => x.replace(/ – /g, "–")).join("・");
 
 function nextMonday() {
   const jst = new Date(Date.now() + 9 * 3600e3);
@@ -45,19 +47,19 @@ const range = `${f.m}/${f.day}（${f.wd}）〜${l.m}/${l.day}（${l.wd}）`;
 const stamp = `${start.getUTCFullYear()}${String(f.m).padStart(2, "0")}${String(f.day).padStart(2, "0")}`;
 
 // ---------- 文面 ----------
-const line = (d) => `${d.m}/${d.day}（${d.wd}${d.holiday ? "・祝" : ""}）${TYPE[d.type].label}${TYPE[d.type].time ? " " + TYPE[d.type].time.replace(/ /g, "") : ""}${d.note ? "　※" + d.note : ""}`;
+const line = (d) => `${d.m}/${d.day}（${d.wd}${d.holiday ? "・祝" : ""}）${d.type === "night" ? txtTime(TYPE.night) : TYPE[d.type].label + (TYPE[d.type].times.length ? " " + txtTime(TYPE[d.type]) : "")}${d.note ? "　※" + d.note : ""}`;
 const fullDays = days.filter((d) => d.type === "full").map((d) => `${d.day}日（${d.wd}）`);
 const list = days.map(line).join("\n");
 const lead = fullDays.length
-  ? `今週の通し営業は ${fullDays.join("・")} です。それ以外の日は、仕事帰りの夜の特別枠を開けています。`
-  : `今週は通し営業がありません。夜の特別枠を開けています。`;
+  ? `今週の通しの日（6:30–22:40）は ${fullDays.join("・")} です。それ以外の日は、出勤前の朝の枠と、仕事帰りの夜の特別枠を開けています。`
+  : `今週は通しの日がありません。出勤前の朝の枠と、仕事帰りの夜の特別枠を開けています。`;
 
 const gbp = `【今週の営業日　${range}】
 ${lead}
 
 ${list}
 
-当日のご予約も、空き枠があれば開始1時間前までWebで承っています。
+当日のご予約も、空き枠があれば開始1時間前までWebで承っています（朝の枠 6:30–9:00 は前日22:00まで）。
 初回は60分 6,500円／90分 9,000円。合わなければ、左足が終わった時点で終了。お代は頂きません。
 ※すべて予約制です（飛び込みは承っていません）。
 
@@ -68,14 +70,14 @@ ${range}
 
 ${list}
 
-当日のご予約も、空き枠があれば開始1時間前までWebで承っています。
+当日のご予約も、空き枠があれば開始1時間前までWebで承っています（朝の枠 6:30–9:00 は前日22:00まで）。
 ご予約はプロフィールのリンクから。
 
 #足つぼ #足つぼ専門店 #台湾式足つぼ #ひばりヶ丘 #西東京市 #田無 #東久留米 #イタキモ`;
 
 const story = days
   .filter((d) => d.type !== "closed")
-  .map((d) => `${d.m}/${d.day}（${d.wd}）：本日、${TYPE[d.type].label}（${TYPE[d.type].time.replace(/ /g, "")}）。○時〜空きあり。ご予約はリンクから`)
+  .map((d) => `${d.m}/${d.day}（${d.wd}）：本日、${d.type === "night" ? "夜の特別枠（21:10–22:40）" : `${TYPE[d.type].label}（${txtTime(TYPE[d.type])}）`}。○時〜空きあり。ご予約はリンクから`)
   .join("\n");
 
 writeFileSync(join(outDir, `week-${stamp}.txt`), `■GBP投稿（日曜の夜）\n${gbp}\n\n■Instagram投稿キャプション（日曜の夜）\n${ig}\n\n■当日ストーリーの型（営業日の当日、○時を書き換え）\n${story}\n`);
@@ -90,7 +92,7 @@ const rows = days.map((d) => {
   return `<div class="row ${cls}">
     <div class="date"><span class="md">${d.m}/${d.day}</span><span class="wd" style="color:${wdColor}">${d.wd}${d.holiday ? "・祝" : ""}</span></div>
     <div class="type">${t.label}${d.note ? `<small>${d.note}</small>` : ""}</div>
-    <div class="time">${t.time}</div>
+    <div class="time">${t.times.map((x) => `<span>${x}</span>`).join("")}</div>
   </div>`;
 }).join("");
 
@@ -98,22 +100,25 @@ const html = (w, h, compact) => `<!doctype html><html><head><meta charset="utf-8
 *{box-sizing:border-box;margin:0;padding:0}
 body{width:${w}px;height:${h}px;background:#fefdfa;color:#1a1a1a;font-family:'Noto Sans CJK JP','Noto Sans JP',sans-serif;letter-spacing:.04em;position:relative;overflow:hidden}
 .mark{position:absolute;right:-70px;top:${compact ? 10 : 40}px;width:${compact ? 360 : 460}px;opacity:.08}
-.wrap{position:relative;padding:${compact ? "56px 72px" : "96px 84px"}}
-.eyebrow{font-family:'Noto Serif CJK JP',serif;font-style:italic;color:#9b321f;font-size:${compact ? 26 : 32}px;margin-bottom:8px}
-h1{font-family:'Noto Serif CJK JP',serif;font-weight:500;font-size:${compact ? 58 : 72}px;letter-spacing:.12em}
-.range{font-size:${compact ? 26 : 32}px;color:#3d3a34;margin:${compact ? "10px 0 26px" : "16px 0 48px"}}
+.wrap{position:relative;padding:${compact ? "40px 72px" : "80px 84px"}}
+.eyebrow{font-family:'Noto Serif CJK JP',serif;font-style:italic;color:#9b321f;font-size:${compact ? 22 : 32}px;margin-bottom:${compact ? 2 : 8}px}
+h1{font-family:'Noto Serif CJK JP',serif;font-weight:500;font-size:${compact ? 48 : 72}px;letter-spacing:.12em}
+.range{font-size:${compact ? 24 : 32}px;color:#3d3a34;margin:${compact ? "6px 0 18px" : "12px 0 36px"}}
 .list{border-top:2px solid #1a1a1a}
-.row{display:grid;grid-template-columns:${compact ? "210px 1fr 260px" : "230px 1fr 290px"};align-items:center;padding:${compact ? "11px 8px" : "22px 10px"};border-bottom:1px solid #ebe9e4;font-size:${compact ? 28 : 34}px}
+.row{display:grid;grid-template-columns:${compact ? "210px 1fr 260px" : "230px 1fr 290px"};align-items:center;padding:${compact ? "6px 8px" : "16px 10px"};border-bottom:1px solid #ebe9e4;font-size:${compact ? 28 : 34}px}
 .row .md{font-family:'Noto Serif CJK JP',serif;font-size:${compact ? 36 : 44}px;margin-right:12px}
 .row .wd{font-size:${compact ? 24 : 28}px}
 .row .type small{display:block;font-size:${compact ? 17 : 20}px;color:#5c5c5c;margin-top:2px}
-.row .time{text-align:right;font-family:'Noto Serif CJK JP',serif}
+.row .time{text-align:right;font-family:'Noto Serif CJK JP',serif;line-height:1.25}
+.row .time span{display:block}
+.row.night .time span{font-size:.86em}
 .row.full{background:#f8f6f1}
 .row.full .type{color:#9b321f;font-weight:700}
 .row.closed{color:#a09c94}
-.foot{margin-top:${compact ? 22 : 44}px;font-size:${compact ? 22 : 26}px;color:#3d3a34;line-height:1.8}
+.foot{margin-top:${compact ? 14 : 32}px;font-size:${compact ? 20 : 26}px;color:#3d3a34;line-height:1.7}
+.foot small{font-size:.85em;color:#5c5c5c}
 .foot b{color:#1a1a1a}
-.brand{position:absolute;${compact ? 'right:72px' : 'left:84px'};bottom:${compact ? 36 : 64}px;font-family:'Noto Serif CJK JP',serif;font-size:${compact ? 26 : 30}px;letter-spacing:.14em}
+.brand{position:absolute;right:${compact ? 72 : 84}px;bottom:${compact ? 30 : 56}px;font-family:'Noto Serif CJK JP',serif;font-size:${compact ? 26 : 30}px;letter-spacing:.14em}
 .brand span{font-size:${compact ? 18 : 20}px;color:#5c5c5c;margin-right:14px;letter-spacing:.08em}
 </style></head><body>
 <img class="mark" src="${markUri}">
@@ -122,7 +127,7 @@ h1{font-family:'Noto Serif CJK JP',serif;font-weight:500;font-size:${compact ? 5
   <h1>今週の営業日</h1>
   <p class="range">${range}</p>
   <div class="list">${rows}</div>
-  <p class="foot">すべて予約制です。<b>当日も、開始1時間前までWebで予約できます。</b></p>
+  <p class="foot">すべて予約制です。<b>当日も、開始1時間前までWebで予約できます。</b><br><small>朝の枠（6:30–9:00）は前日22:00までのご予約です。</small></p>
 </div>
 <p class="brand"><span>足つぼ専門店</span>イタキモ</p>
 </body></html>`;
