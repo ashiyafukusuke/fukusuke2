@@ -247,6 +247,12 @@ function render() {
       main += `${slots(ui.date, c).some(x => x.morning) ? `<div class="night"><strong>朝の枠</strong>${kindOf(ui.date) === "full" ? "6:30〜8:50に始まる枠です。" : "6:30〜9:00のあいだに終わる枠です。"}前日の22:00までのご予約で承ります（ご予約状況によっては、当日でも受付できる場合があります）。<br><small>22:00を過ぎてから翌朝の枠をご希望の場合は、<a href="mailto:fukusuke@itakimo.net">fukusuke@itakimo.net</a> までご連絡ください。原則としてお受けできませんが、対応できる場合は折り返しご連絡します。</small></div>` : ""}${kindOf(ui.date) === "night" ? `<div class="night"><strong>夜の特別枠</strong>21:10〜21:40のあいだで、10分単位で開始時間を選べます。1日1組だけの枠です。<br><small>日中は別のお店で施術をしていて、そのあと電車で向かいます。電車の運休や大きな遅れで、開始が遅れたり、キャンセルをお願いしたりすることがあります。当店都合でキャンセルをお願いした場合は、次回の施術を無料にします（くわしくは「ご予約の前に」）。</small></div>` : ""}
         <h3>${fmt(ui.date)}の開始時間</h3>
         <div class="slots">${sl.map(x => `<button type="button" class="slot" data-t="${x.m}" ${x.taken?"disabled":""} aria-pressed="${ui.time===x.m}">${hm(x.m)}</button>`).join("")}</div>`;
+      // 朝・夜だけの日は、日中・夕方を探している人のために次の通し営業の日を案内する
+      if (kindOf(ui.date) !== "full" && ui.mode !== "manage") {
+        let nf = null;
+        for (let i = 1; i <= HORIZON && !nf; i++) { const s2 = addD(ui.date, i); if (kindOf(s2) === "full" && slots(s2, c).some(x => !x.taken && !x.morning)) nf = s2; }
+        if (nf) main += `<p class="nextfull">日中・夕方（9:00〜21:30開始）をご希望の場合は、通し営業の日をお選びください。<button type="button" class="lnkbtn" data-jump="${nf}">次の通し営業：${fmt(nf)}を見る</button></p>`;
+      }
     }
   }
 
@@ -314,8 +320,18 @@ function render() {
   const pm = document.getElementById("pm"), nm = document.getElementById("nm");
   if (pm) pm.onclick = () => { ui.mo--; render(); };
   if (nm) nm.onclick = () => { ui.mo++; render(); };
+  document.querySelectorAll("[data-jump]").forEach(b => b.onclick = () => {
+    const d = b.dataset.jump, t = D(today()), j = D(d);
+    ui.mo = (j.getUTCFullYear()-t.getUTCFullYear())*12 + j.getUTCMonth()-t.getUTCMonth();
+    trk("yk_4_jump_full"); ui.date = d; ui.time = null; render();
+    const slot = document.querySelector("[data-t]");
+    if (slot) scrollTo({ top: slot.getBoundingClientRect().top + scrollY - innerHeight + 200, behavior: "smooth" });
+  });
   document.querySelectorAll("[data-d]").forEach(b => b.onclick = () => {
-    ui.date = b.dataset.d; if (ui.mode !== "manage") trk("yk_4_date"); ui.time = null; render();
+    ui.date = b.dataset.d;
+    // 日付の種類も別イベントで記録（通し営業の日か、朝・夜だけの日か）
+    if (ui.mode !== "manage") { trk("yk_4_date"); trk(kindOf(ui.date) === "full" ? "yk_4_day_full" : "yk_4_day_night"); }
+    ui.time = null; render();
     // 日付を選んだあと、開始時間のボタンが画面に入るところまでスクロールする（カレンダーの下に隠れて見えないため）
     const slot = document.querySelector("[data-t]");
     if (slot) {
