@@ -5,6 +5,12 @@ export type NewsItem = { id: string; date: string; title: string; body: string }
 
 export const news: NewsItem[] = [
   {
+    id: "2026-12-paypay",
+    date: "2026-12-01",
+    title: "ご予約時の事前決済で、PayPayが使えるようになりました",
+    body: "予約ページの事前決済で、PayPayをお使いいただけるようになりました。クレジットカード・Apple Pay・Google Payとあわせてお選びいただけます。\n2回目以降の方は、事前決済で500円お安くなります。お店でのお支払いでも、これまでどおりPayPayをお使いいただけます。",
+  },
+  {
     id: "2026-11-yoyaku",
     date: "2026-11-26",
     title: "ご予約のページが新しくなりました",
