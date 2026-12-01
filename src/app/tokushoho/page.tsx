@@ -19,9 +19,9 @@ const rows: { label: string; body: ReactNode }[] = [
     label: "電話番号",
     body: (
       <>
-        080-6264-6460
+        請求があった場合には遅滞なく開示します。
         <br />
-        <span style={{ fontSize: "12px", color: "#5c5c5c" }}>施術中はお電話に出られないことがあります。メールでのご連絡が確実です。</span>
+        <span style={{ fontSize: "12px", color: "#5c5c5c" }}>お問い合わせは、下記のメールアドレスまでご連絡ください。</span>
       </>
     ),
   },
