@@ -373,7 +373,16 @@ function render() {
   if (ui.err && ui.step === 3) trk("yk_form_error", { reason: String(ui.err).slice(0, 60) });
 }
 
-async function submit(c) { trk("yk_7_submit", { pay: ui.pay });
+// 送信の記録は、画面の移動や直後の予約完了の記録に埋もれないよう beacon で送る（決済画面へ移るときは送り終わるまで最大0.8秒待つ）
+function trkNow(name, params) {
+  return new Promise(resolve => {
+    if (TRK.has(name) || !window.gtag) return resolve(); TRK.add(name);
+    let done = false; const fin = () => { if (!done) { done = true; resolve(); } };
+    try { gtag("event", name, Object.assign({ yoyaku_source: SOURCE, transport_type: "beacon", event_callback: fin }, params || {})); } catch { fin(); }
+    setTimeout(fin, 800);
+  });
+}
+async function submit(c) {
   if (!ui.f.name.trim()) { ui.err = "ご予約名を入力してください。"; return render(); }
   { const t = ui.f.tel.replace(/[０-９]/g, d => String.fromCharCode(d.charCodeAt(0) - 0xfee0)).replace(/[^\d+]/g, "");
     if (!t) { ui.err = "電話番号を入力してください。"; return render(); }
@@ -381,6 +390,7 @@ async function submit(c) { trk("yk_7_submit", { pay: ui.pay });
   if (ui.visit === "first" && (!ui.q.first || !ui.q.hurt)) { ui.err = "必須のご質問にお答えください。"; return render(); }
   if (!ui.f.agree) { ui.err = "「ご予約の前に」の確認にチェックを入れてください。"; return render(); }
   ui.err = ""; ui.busy = true; render();
+  const sent = trkNow("yk_7_submit", { pay: ui.pay });
   try {
     const res = await fetch("/api/yoyaku/book", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({
       visit: ui.visit, cid: ui.cid, pay: ui.pay, date: ui.date, time: ui.time,
@@ -388,9 +398,9 @@ async function submit(c) { trk("yk_7_submit", { pay: ui.pay });
       expect: (() => { const c = COURSES.find(x => x.id === ui.cid); return c && ui.date ? price(c, ui.visit, ui.pay, ahead(ui.date)).total : null; })()
     }) });
     const j = await res.json().catch(() => ({}));
-    if (j.checkoutUrl) { location.href = j.checkoutUrl; return; }
+    if (j.checkoutUrl) { await sent; location.href = j.checkoutUrl; return; }
     ui.busy = false;
-    if (j.ok && j.booking) { ui.done = j.booking; ui.step = 4; try { window.gtag && gtag("event", "yoyaku_complete", { pay: ui.pay, course: ui.cid, value: j.booking.total, currency: "JPY", yoyaku_source: SOURCE }); } catch {} render(); scrollTo(0,0); return; }
+    if (j.ok && j.booking) { ui.done = j.booking; ui.step = 4; try { window.gtag && gtag("event", "yoyaku_complete", { pay: ui.pay, course: ui.cid, value: j.booking.total, currency: "JPY", yoyaku_source: SOURCE, transport_type: "beacon" }); } catch {} render(); scrollTo(0,0); return; }
     if (j.code === "price") { await load(); ui.step = 3; ui.info = j.error; render(); scrollTo(0,0); return; }
     if (j.code === "taken") { await load(); ui.time = null; ui.step = 2; ui.info = j.error; render(); scrollTo(0,0); return; }
     ui.err = j.error || "ご予約を受け付けられませんでした。時間をおいてもう一度お試しください。"; render();
