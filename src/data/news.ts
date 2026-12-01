@@ -5,6 +5,12 @@ export type NewsItem = { id: string; date: string; title: string; body: string }
 
 export const news: NewsItem[] = [
   {
+    id: "2026-12-grandprix-report",
+    date: "2026-12-01",
+    title: "足ツボグランプリ2026 決勝大会に出場しました",
+    body: "11/29はお休みをいただきましたが、ご理解いただき、ありがとうございました。\n「足ツボグランプリ2026 決勝大会」に出場してきました。\n結果は入賞なし。20分という枠の中で、普段とは違う施術の見せ方を考える、いい機会になりました。\nイタキモでは変わらず、時間をかけて「痛いのに、意識が溶けていく」施術をお届けします。",
+  },
+  {
     id: "2026-12-paypay",
     date: "2026-12-01",
     title: "ご予約時の事前決済で、PayPayが使えるようになりました",
