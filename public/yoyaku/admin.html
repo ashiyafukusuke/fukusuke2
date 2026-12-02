@@ -120,6 +120,18 @@ function sumTable(title, m) {
   if (!ks.length) return "";
   return `<p class="legend" style="margin:10px 0 2px;"><b>${title}</b></p>` + ks.map(k => `<div class="m" style="display:flex;justify-content:space-between;max-width:420px;"><span>${esc(k)}</span><span>${m[k].n}件　${yen(m[k].yen)}</span></div>`).join("");
 }
+function statsHtml(t) {
+  if (!t) return "";
+  const pct = (a, b) => b ? Math.round(a / b * 100) + "%" : "—";
+  const row = (k, v) => `<div class="m" style="display:flex;justify-content:space-between;max-width:420px;"><span>${k}</span><span>${v}</span></div>`;
+  return `<p class="legend" style="margin:10px 0 2px;"><b>数字（この月に来店・来店予定の予約）</b></p>`
+    + row("はじめて／2回目以降", `${t.first}件／${t.repeat}件`)
+    + row(`何日前に予約したか（ご自分で予約した${t.selfN}件）`, "")
+    + Object.keys(t.lead).map(k => row("　" + k, `${t.lead[k]}件（${pct(t.lead[k], t.selfN)}）`)).join("")
+    + row("事前決済を選んだ割合", `${t.prepay}件（${pct(t.prepay, t.selfN)}）`)
+    + row("2回以上の方（この月末までの累計）", `${t.repeaters}人／${t.customers}人（${pct(t.repeaters, t.customers)}）`)
+    + `<p class="legend" style="margin:2px 0 0;">何日前・事前決済は、STORES移行分と管理画面から入れた予約を除いています。2回以上の方は電話番号で判定しています。</p>`;
+}
 function salesSection() {
   if (!sales) return `<section><h2>売上</h2><p class="legend">読み込み中…</p></section>`;
   const s = sales.summary;
@@ -132,6 +144,7 @@ function salesSection() {
     <p style="font-size:18px;margin:4px 0;"><b>${yen(s.total)}</b>　<span class="m">${s.count}件${s.count ? `・客単価 ${yen(Math.round(s.total / s.count))}` : ""}</span></p>
     ${s.unrecorded ? `<p class="m" style="color:var(--brand);font-weight:700;">まだ会計を記録していない、過ぎた予約が ${s.unrecorded}件 あります</p>` : ""}
     <p class="m">早割などで値引きした合計：${yen(s.discount)}</p>
+    ${statsHtml(sales.stats)}
     ${sumTable("受け取り方法", s.byMethod)}${sumTable("コース", s.byCourse)}${sumTable("はじめて／2回目以降", s.byVisit)}${sumTable("経由", s.bySource)}
     <p style="margin:12px 0;"><button class="btn ghost" id="csv">この月のCSVを保存</button> <span class="m">会計を記録した分だけが入ります</span></p>
     ${rows}</section>`;
@@ -260,6 +273,12 @@ function render() {
     <section><h2>これからの予約</h2>${list}${pastList}</section>
     <section><h2>営業日（タップで 休み → 通し → 夜 と切り替わります）</h2>
       <div class="cal">${cal}</div>
+      <details style="margin:10px 0;"><summary class="legend" style="cursor:pointer;">まとめて入力する（シフトが出たとき）</summary>
+        <p class="legend">「3 通し」「4 夜」「5 休み」のように、日付と種類を並べて貼り付けてください（改行・空白・読点で区切れます。「12/3 通し」の形も使えます）。</p>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><select id="bkm">${[0,1,2].map(i => { const d = new Date(Date.parse(data.today + "T00:00:00Z")); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + i); const v = d.toISOString().slice(0, 7); return `<option value="${v}"${i === 1 ? " selected" : ""}>${+v.slice(0, 4)}年${+v.slice(5)}月</option>`; }).join("")}</select></div>
+        <textarea id="bkt" rows="5" style="width:100%;max-width:420px;margin-top:6px;" placeholder="1 通し、2 夜、3 休み …"></textarea>
+        <p><button class="btn" id="bks" type="button">内容を確認して登録</button></p>
+      </details>
       <p class="legend">通し＝6:30〜22:40（6:30〜9:00は朝の枠・前日22:00まで）　夜＝朝の枠（6:30〜9:00・前日22:00まで）＋夜の特別枠（21:10〜21:40開始の1日1組、22:40まで）。点線の枠は初期設定（水・木が通し）から変えた日です。予約が入っている日を休みにしても、その予約は消えません。</p>
     </section>
     <section><h2>予約の公開（週ごと）</h2>
@@ -418,6 +437,21 @@ function render() {
     load();
   };
   const qf = document.getElementById("qoff"); if (qf) qf.onclick = () => setQuick(false);
+  const bks = document.getElementById("bks"); if (bks) bks.onclick = async () => {
+    const ym = document.getElementById("bkm").value, txt = document.getElementById("bkt").value;
+    const K = { "通し":"full", "夜":"night", "休み":"closed", "休":"closed" }, out = {};
+    for (const m of txt.matchAll(/(?:(\d{1,2})\s*[\/月]\s*)?(\d{1,2})\s*日?\s*(?:[（(][^）)]*[）)])?\s*[:：]?\s*(通し|夜|休み|休)/g)) {
+      const mo = m[1] ? String(+m[1]).padStart(2, "0") : ym.slice(5), sm = +ym.slice(5), em = m[1] ? +m[1] : sm, y = +ym.slice(0, 4) + (em < sm - 6 ? 1 : em > sm + 6 ? -1 : 0);
+      const d = `${y}-${mo}-${String(+m[2]).padStart(2, "0")}`;
+      if (!isNaN(Date.parse(d + "T00:00:00Z")) && new Date(d + "T00:00:00Z").getUTCDate() === +m[2]) out[d] = K[m[3]];
+    }
+    const list = Object.keys(out).sort().map(d => ({ date: d, kind: out[d] }));
+    if (!list.length) { alert("日付と種類が読み取れませんでした。「3 通し」のように書いてください。"); return; }
+    const preview = list.map(x => `${+x.date.slice(5, 7)}/${+x.date.slice(8)} ${KIND[x.kind]}`).join("\n");
+    if (!confirm(`次の${list.length}日を登録します。\n\n${preview}`)) return;
+    try { await api("POST", { bulkDays: list }); document.getElementById("bkt").value = ""; } catch (e) { alert(e.message); }
+    load();
+  };
   const setPub = async v => { try { await api("POST", { publish: v }); } catch (e) { alert(e.message); } load(); };
   const pp = document.getElementById("pubplus"); if (pp) pp.onclick = () => { const cur = data.published >= thisSat ? satOf(data.published) : addD(thisSat, -7); setPub(addD(cur, 7)); };
   const pm = document.getElementById("pubminus"); if (pm) pm.onclick = () => { const n = addD(satOf(data.published), -7); setPub(n < thisSat ? thisSat : n); };

@@ -38,7 +38,7 @@ const courseLabel = (c: unknown) => (c === "c90" ? "90分" : c === "c40" ? "40�
 const METHODS = ["現金", "カード", "電子マネー", "QR決済（PayPayなど）", "事前決済", "お代なし（トライアルなど）"];
 async function sales(ym: string, csv: boolean) {
   const rows = await sql<Record<string, string | number | null>>(
-    `SELECT id, date, start_min, end_min, course, visit, pay, base, discount, total, name, status, paid_at, source, settled_at, paid_amount, paid_method
+    `SELECT id, created_at, date, start_min, end_min, course, visit, pay, base, discount, total, name, status, paid_at, source, settled_at, paid_amount, paid_method
      FROM bookings WHERE status = 'confirmed' AND date LIKE $1 ORDER BY date, start_min`,
     [ym + "-%"],
   );
@@ -60,7 +60,29 @@ async function sales(ym: string, csv: boolean) {
     byVisit: group((r) => (r.visit === "first" ? "はじめて" : "2回目以降")),
     bySource: group((r) => String(r.source || "記録なし")),
   };
-  if (!csv) return NextResponse.json({ ym, rows, summary, methods: METHODS, today });
+  // 数字：お客様が自分で予約した分（STORES移行分・管理画面からの予約を除く）の、何日前に予約したか・事前決済の割合
+  const self = rows.filter((r) => r.source !== "STORES（移行前）" && r.source !== "電話・店頭（管理画面から）" && r.created_at);
+  const jstDay = (v: unknown) => new Date(new Date(String(v)).getTime() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+  const lead = { 当日: 0, 前日: 0, "2〜6日前": 0, "7日以上前": 0 } as Record<string, number>;
+  for (const r of self) {
+    const d = daysBetween(jstDay(r.created_at), String(r.date));
+    lead[d <= 0 ? "当日" : d === 1 ? "前日" : d < 7 ? "2〜6日前" : "7日以上前"]++;
+  }
+  // リピート：この月の末日までに来店・予約した方（電話番号で判定）のうち、2回以上の方
+  const rep = await sql<{ n: string }>(
+    `SELECT count(*) AS n FROM bookings WHERE status = 'confirmed' AND tel IS NOT NULL AND date <= $1 GROUP BY tel`,
+    [ym + "-31"],
+  );
+  const stats = {
+    selfN: self.length,
+    lead,
+    prepay: self.filter((r) => r.pay === "card").length,
+    first: rows.filter((r) => r.visit === "first").length,
+    repeat: rows.filter((r) => r.visit !== "first").length,
+    customers: rep.length,
+    repeaters: rep.filter((r) => Number(r.n) >= 2).length,
+  };
+  if (!csv) return NextResponse.json({ ym, rows, summary, stats, methods: METHODS, today });
   const q = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
   const lines = [["日付", "開始", "予約番号", "コース", "区分", "予約時の支払い", "受け取り方法", "受け取った金額", "早割などの値引き", "経由"].map(q).join(",")];
   for (const r of done) {
@@ -282,6 +304,17 @@ export async function POST(req: Request) {
     if (typeof b.unsettle === "string" && /^[A-Za-z0-9_-]{6,30}$/.test(b.unsettle)) {
       await sql(`UPDATE bookings SET settled_at = NULL, paid_amount = NULL, paid_method = NULL WHERE id = $1`, [b.unsettle]);
       return NextResponse.json({ ok: true });
+    }
+    if (Array.isArray(b.bulkDays)) {
+      // 営業日のまとめて入力
+      const list = (b.bulkDays as { date?: unknown; kind?: unknown }[]).filter((x) =>
+        typeof x?.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x.date) && ["full", "night", "closed"].includes(String(x.kind))).slice(0, 62);
+      for (const x of list) {
+        const d = x.date as string, k = String(x.kind);
+        if (k === defaultKind(d)) await sql(`DELETE FROM open_days WHERE date = $1`, [d]);
+        else await sql(`INSERT INTO open_days (date, kind) VALUES ($1, $2) ON CONFLICT (date) DO UPDATE SET kind = EXCLUDED.kind`, [d, k]);
+      }
+      return NextResponse.json({ ok: true, n: list.length });
     }
     if (typeof b.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(b.date) && ["full", "night", "closed"].includes(b.kind)) {
       if (b.kind === defaultKind(b.date)) await sql(`DELETE FROM open_days WHERE date = $1`, [b.date]);
