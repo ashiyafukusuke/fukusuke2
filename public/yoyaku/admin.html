@@ -18,6 +18,15 @@ input, button { font:inherit; }
 .btn { border:1px solid var(--brand); background:var(--brand); color:#fff; border-radius:4px; padding:8px 16px; cursor:pointer; font-weight:700; }
 .btn.ghost { background:#fff; color:var(--ink); border-color:var(--line); font-weight:400; }
 .err { color:var(--brand); font-weight:700; }
+details.sec { border:1px solid var(--line); border-radius:8px; background:#fff; padding:0 14px; }
+details.sec > summary { list-style:none; cursor:pointer; display:flex; align-items:baseline; gap:10px; padding:12px 0; font-weight:700; font-size:16px; }
+details.sec > summary::-webkit-details-marker { display:none; }
+details.sec > summary small { font-weight:400; font-size:12px; color:var(--muted); flex:1; }
+details.sec > summary::after { content:"＋"; margin-left:auto; color:var(--muted); font-weight:400; }
+details.sec[open] > summary::after { content:"−"; }
+details.sec[open] > summary { border-bottom:1px solid var(--line); margin-bottom:10px; }
+details.sec > .sb { padding-bottom:14px; }
+.secbar { display:flex; gap:8px; justify-content:flex-end; }
 .day { border:1px solid var(--line); border-radius:6px; background:#fff; margin-bottom:10px; }
 .day > h3 { margin:0; font-size:15px; padding:8px 12px; background:var(--soft); border-bottom:1px solid var(--line); }
 .bk { padding:10px 12px; border-top:1px solid var(--line); display:grid; grid-template-columns:auto 1fr; gap:2px 12px; font-size:14px; }
@@ -129,6 +138,11 @@ function histText(b) {
     + (h.names.length ? `<br>以前の予約名：${h.names.map(esc).join("、")}` : "")
     + (h.count > 1 ? `<br>最近の来店：${h.dates.map(md).join("・")}` : "");
 }
+// 管理画面の各項目は畳める。開いている項目はこの端末に覚えておく
+const SEC_DEF = { cal:true, list:true };
+function secOpen(k) { try { const o = JSON.parse(localStorage.getItem("itakimo-admin-open") || "{}"); return k in o ? o[k] : !!SEC_DEF[k]; } catch { return !!SEC_DEF[k]; } }
+function secSave(k, v) { try { const o = JSON.parse(localStorage.getItem("itakimo-admin-open") || "{}"); o[k] = v; localStorage.setItem("itakimo-admin-open", JSON.stringify(o)); } catch {} }
+function sec(k, title, sub, body) { return `<details class="sec" data-sec="${k}"${secOpen(k) ? " open" : ""}><summary>${title}${sub ? `<small>${sub}</small>` : ""}</summary><div class="sb">${body}</div></details>`; }
 function statsHtml(t) {
   if (!t) return "";
   const pct = (a, b) => b ? Math.round(a / b * 100) + "%" : "—";
@@ -142,13 +156,13 @@ function statsHtml(t) {
     + `<p class="legend" style="margin:2px 0 0;">何日前・事前決済は、STORES移行分と管理画面から入れた予約を除いています。2回以上の方は電話番号で判定しています。</p>`;
 }
 function salesSection() {
-  if (!sales) return `<section><h2>売上</h2><p class="legend">読み込み中…</p></section>`;
+  if (!sales) return sec("sales", "売上・数字", "読み込み中…", `<p class="legend">読み込み中…</p>`);
   const s = sales.summary;
   const [y, mo] = sales.ym.split("-").map(Number);
   const rows = sales.rows.map(b => `<div class="bk"><span class="t">${+b.date.slice(8)}日 ${hm(+b.start_min)}</span>
       <span><b>${esc(b.name)}</b> 様　${b.course === "c90" ? "90分" : b.course === "c40" ? "40分" : "60分"}・${b.visit === "first" ? "はじめて" : "2回目以降"}　予約時 ${yen(b.total)}</span>
       <span></span>${settleHtml(b, sales.today) || `<span class="m">これからのご予約</span>`}</div>`).join("") || `<p class="legend">この月の予約はありません。</p>`;
-  return `<section><h2>売上</h2>
+  return sec("sales", "売上・数字", `${y}年${mo}月　${yen(s.total)}（${s.count}件）`, `
     <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;"><button class="btn ghost" data-ym="-1">前の月</button><b>${y}年${mo}月</b><button class="btn ghost" data-ym="1">次の月</button></div>
     <p style="font-size:18px;margin:4px 0;"><b>${yen(s.total)}</b>　<span class="m">${s.count}件${s.count ? `・客単価 ${yen(Math.round(s.total / s.count))}` : ""}</span></p>
     ${s.unrecorded ? `<p class="m" style="color:var(--brand);font-weight:700;">まだ会計を記録していない、過ぎた予約が ${s.unrecorded}件 あります</p>` : ""}
@@ -156,7 +170,7 @@ function salesSection() {
     ${statsHtml(sales.stats)}
     ${sumTable("受け取り方法", s.byMethod)}${sumTable("コース", s.byCourse)}${sumTable("はじめて／2回目以降", s.byVisit)}${sumTable("経由", s.bySource)}
     <p style="margin:12px 0;"><button class="btn ghost" id="csv">この月のCSVを保存</button> <span class="m">会計を記録した分だけが入ります</span></p>
-    ${rows}</section>`;
+    ${rows}`);
 }
 async function loadSales() {
   if (!salesYm) salesYm = (data && data.today || new Date().toISOString()).slice(0, 7);
@@ -258,15 +272,18 @@ function render() {
     <div class="vc-leg"><span><i style="background:#fff"></i>空き（営業時間）</span><span><i style="background:var(--brand)"></i>予約</span><span><i style="background:#a26b00"></i>決済待ち</span><span><i style="background:#5c5c5c"></i>ブロック</span><span><i style="background:repeating-linear-gradient(135deg,#f3eae5 0 3px,#fff 3px 6px)"></i>施術間の余白</span><span><i style="background:#e8e5df"></i>休み</span><span><i style="background:#fbfaf7"></i>非公開の週</span></div>
     <p class="legend" style="margin:4px 0 0;">横にスワイプで先の日へ。空いているところをタップすると電話予約・ブロックを入れられます。予約・ブロックをタップすると編集できます。</p>`;
 
+  const upN = (data.bookings || []).filter(b => b.date >= data.today).length;
   app.innerHTML = `<h1>予約の管理</h1>
-    <section><h2>予約カレンダー</h2>
+    <div class="secbar"><button class="btn ghost" id="secall" type="button">すべて畳む</button></div>
+    ${sec("cal", "予約カレンダー", data.quick ? "今日は直前受付中" : "", `
       <div class="quick${data.quick ? " on" : ""}">${data.quick
         ? `<strong>今日は直前受付中（開始10分前まで）</strong><button class="btn ghost" id="qoff" type="button">1時間前に戻す</button>`
         : `<span>今日の受付：開始1時間前まで</span><button class="btn" id="qon" type="button">今日だけ直前受付にする</button>`}
         <button class="btn ghost" id="closeday" type="button">今日の営業を終了</button>
         <small>直前受付は、今日の予約が入るか、今日の営業（22:40）が終わると、自動で1時間前に戻ります。「今日の営業を終了」は、いまから22:40までの空いている時間をまとめてブロックします（予約は消えません。ブロックはカレンダーから外せます）。</small></div>
-      ${vcal}</section>
-    <section><h2>予約ブロック（休憩・外出など）</h2>
+      ${vcal}`)}
+    ${sec("list", "これからの予約", `${upN}件`, `${list}${pastList}`)}
+    ${sec("block", "予約ブロック", `休憩・外出など　${(data.blocks || []).length}件`, `
       <div class="pub">
         <div class="row">
           <select id="bkd">${data.days.filter(d => d.kind !== "closed").map(d => `<option value="${d.date}">${fmt(d.date)}${d.kind === "night" ? " 夜" : ""}</option>`).join("")}</select>
@@ -278,9 +295,8 @@ function render() {
         <p class="legend" style="margin:0;">この時間にかかる施術は予約できなくなります。施術と施術の間の余白（15分）は、ブロックの前後には付きません。</p>
       </div>
       ${(data.blocks || []).length ? data.blocks.map(x => `<div class="bk" style="border:1px solid var(--line);border-radius:6px;margin-bottom:6px;background:#fff;"><span class="t" style="font-size:14px;">${fmt(x.date)}</span><span><b>${hm(+x.start_min)}〜${hm(+x.end_min)}</b>　${esc(x.note || "")}</span><span></span><span><button class="btn ghost" data-delblock="${x.id}">ブロックを外す</button></span></div>`).join("") : `<p class="legend">ブロックはありません。</p>`}
-    </section>
-    <section><h2>これからの予約</h2>${list}${pastList}</section>
-    <section><h2>営業日（タップで 休み → 通し → 夜 と切り替わります）</h2>
+    `)}
+    ${sec("days", "営業日", "タップで 休み → 通し → 夜", `
       <div class="cal">${cal}</div>
       <details style="margin:10px 0;"><summary class="legend" style="cursor:pointer;">まとめて入力する（シフトが出たとき）</summary>
         <p class="legend">「3 通し」「4 夜」「5 休み」のように、日付と種類を並べて貼り付けてください（改行・空白・読点で区切れます。「12/3 通し」の形も使えます）。</p>
@@ -289,8 +305,8 @@ function render() {
         <p><button class="btn" id="bks" type="button">内容を確認して登録</button></p>
       </details>
       <p class="legend">通し＝6:30〜22:40（6:30〜9:00は朝の枠・前日22:00まで）　夜＝朝の枠（6:30〜9:00・前日22:00まで）＋夜の特別枠（21:10〜21:40開始の1日1組、22:40まで）。点線の枠は初期設定（水・木が通し）から変えた日です。予約が入っている日を休みにしても、その予約は消えません。</p>
-    </section>
-    <section><h2>予約の公開（週ごと）</h2>
+    `)}
+    ${sec("pub", "予約の公開", data.published ? `${fmt(data.published)} まで公開中` : "60日先まで公開中", `
       <div class="pub">
         <strong>${data.published ? `お客様が予約できるのは ${fmt(data.published)} まで` : "60日先まですべて公開中"}</strong>
         <div class="row">
@@ -299,24 +315,24 @@ function render() {
         </div>
         <p class="legend" style="margin:0;">週は日曜〜土曜で区切ります。閉じた週は、上の営業日カレンダーで薄く「非公開」と表示されます。すでに入っている予約は消えません。</p>
       </div>
-    </section>
+    `)}
     ${salesSection()}
-    <section><h2>お断りしている連絡先</h2>
+    ${sec("deny", "お断りしている連絡先", `${(data.blocked || []).length}件`, `
       ${(data.blocked || []).length ? data.blocked.map(x => `<div class="bk" style="border:1px solid var(--line);border-radius:6px;margin-bottom:6px;"><span class="t" style="font-size:13px;">${esc((x.created_at || "").slice(0,10))}</span><span>${esc(x.name || "")}　${esc(x.tel || "")} ${esc(x.mail || "")}</span><span></span><span><button class="btn ghost" data-unblock="${x.id}">解除</button></span></div>`).join("") : `<p class="legend">ありません。</p>`}
       <p class="legend">ここにある電話番号・メールアドレスでは、新しい予約を受け付けません（お客様には「お問い合わせフォームからご連絡ください」と表示）。</p>
-    </section>
-    <details class="other"><summary style="cursor:pointer;margin:24px 0 8px;font-weight:700;">その他の設定（スマホ通知・STORESからの取り込み）</summary>
-    <section><h2>スマホ通知（ntfy）</h2>
+    `)}
+    ${sec("other", "その他の設定", "スマホ通知・STORESからの取り込み", `
+    <h2>スマホ通知（ntfy）</h2>
       <p class="legend">スマホに「ntfy」アプリを入れ、下の合言葉を登録（Subscribe to topic）すると、予約が入ったときに通知が届きます。通知には日時とコースだけを載せ、お客様の名前や連絡先は載せません。</p>
       <div class="login"><input id="nt" value="${esc(data.ntfy || "")}" placeholder="合言葉（半角英数字）" autocomplete="off"><button class="btn ghost" id="ntgen" type="button">合言葉を作る</button><button class="btn" id="ntsave" type="button">保存</button><button class="btn ghost" id="nttest" type="button">テスト通知</button></div>
-    </section>
-    <section><h2>STORESからの取り込み</h2>
+    <h2 style="margin-top:16px;">STORESからの取り込み</h2>
       <p class="legend">STORES 予約で受けていた分の売上を取り込みます。同じ予約は2回入りません。</p>
       <textarea id="imp" rows="4" style="width:100%;font-size:12px;" placeholder="2026-06-22|21:15-22:15|c60|first|onsite|6500|現金"></textarea>
-      <p><button class="btn ghost" id="impBtn">取り込む</button></p></section>
-    </details>
+      <p><button class="btn ghost" id="impBtn">取り込む</button></p>`)}
     <p><button class="btn ghost" id="rl">読み込み直す</button></p>`;
-  const goCard = id => { const t = document.getElementById("bk-" + id); if (!t) return; const det = t.closest("details"); if (det) det.open = true; t.scrollIntoView({ behavior: "smooth", block: "center" }); t.classList.remove("hl"); void t.offsetWidth; t.classList.add("hl"); };
+  document.querySelectorAll("details.sec").forEach(d => d.addEventListener("toggle", () => secSave(d.dataset.sec, d.open)));
+  const sa = document.getElementById("secall"); if (sa) sa.onclick = () => document.querySelectorAll("details.sec").forEach(d => { d.open = false; });
+  const goCard = id => { const t = document.getElementById("bk-" + id); if (!t) return; for (let det = t.closest("details"); det; det = det.parentElement && det.parentElement.closest("details")) det.open = true; t.scrollIntoView({ behavior: "smooth", block: "center" }); t.classList.remove("hl"); void t.offsetWidth; t.classList.add("hl"); };
   const TIMES = []; for (let m = 6 * 60; m <= 23 * 60 + 30; m += 5) TIMES.push(m);
   const tOpts = (sel) => { const r = Math.round(sel / 5) * 5; return TIMES.map(m => `<option value="${m}" ${m === r ? "selected" : ""}>${hm(m)}</option>`).join(""); };
   const dOpts = (sel) => { const ds = data.days.map(d => d.date); if (sel && !ds.includes(sel)) ds.unshift(sel); return ds.map(d => `<option value="${d}" ${d === sel ? "selected" : ""}>${fmt(d)}${(data.days.find(x => x.date === d) || {}).kind === "closed" ? " 休" : ""}</option>`).join(""); };
