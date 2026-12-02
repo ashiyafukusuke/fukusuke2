@@ -69,10 +69,10 @@ export async function POST(req: Request) {
     if (!r) return NextResponse.json({ error: "ご予約が見つかりません。" }, { status: 404 });
     const v = view(r, await selfCancelCount(r.tel, r.mail));
     const origin = new URL(req.url).origin;
-    const late = "前日の23:59を過ぎたため、ここからは変更・キャンセルできません。メール（fukusuke@itakimo.net）かInstagram DMでご連絡ください。";
+    const late = "前日の23:59を過ぎたため、ここからは変更・キャンセルできません。メール（fukusuke@itakimo.net）・LINE・Instagram DMでご連絡ください。";
 
     if (b.action === "cancel") {
-      if (!v.canCancel) return NextResponse.json({ error: r.status === "cancelled" ? "このご予約はキャンセル済みです。" : v.cancelLimited ? `ご自分でのキャンセルは、直近3か月で${MAX_SELF_CANCELS}回までです。お手数ですが、メールかInstagram DMでご連絡ください。` : late }, { status: 409 });
+      if (!v.canCancel) return NextResponse.json({ error: r.status === "cancelled" ? "このご予約はキャンセル済みです。" : v.cancelLimited ? `ご自分でのキャンセルは、直近3か月で${MAX_SELF_CANCELS}回までです。お手数ですが、メール・LINE・Instagram DMでご連絡ください。` : late }, { status: 409 });
       const done = await sql(`UPDATE bookings SET status = 'cancelled', cancelled_by = 'customer', cancelled_at = now() WHERE id = $1 AND status = 'confirmed' RETURNING id`, [r.id]);
       if (!done.length) return NextResponse.json({ error: "このご予約はキャンセル済みです。" }, { status: 409 });
       let refunded = 0;
@@ -84,7 +84,7 @@ export async function POST(req: Request) {
     }
 
     if (b.action === "change") {
-      if (!v.canChange) return NextResponse.json({ error: v.changesLeft === 0 ? `ご自分での変更は${MAX_CHANGES}回までです。メールかInstagram DMでご連絡ください。` : late }, { status: 409 });
+      if (!v.canChange) return NextResponse.json({ error: v.changesLeft === 0 ? `ご自分での変更は${MAX_CHANGES}回までです。メール・LINE・Instagram DMでご連絡ください。` : late }, { status: 409 });
       const date = typeof b.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(b.date) ? b.date : null;
       const start = Number.isInteger(b.time) ? (b.time as number) : NaN;
       if (!date || Number.isNaN(start)) return NextResponse.json({ error: "日時を選んでください。" }, { status: 400 });

@@ -93,7 +93,7 @@ function rulesHtml() {
     <ol>
       <li><div><strong>遅れても、終了時間は変わりません。</strong><span>到着は5分前ごろが目安です。</span></div></li>
       <li><div><strong>キャンセル料は頂きません。</strong><span>ただし、無断キャンセルの方からは、以降のご予約をお受けしていません。</span></div></li>
-      <li><div><strong>変更・キャンセルは、前日の23:59までご自分で。</strong><span>確認メールの専用リンクからできます。当日は、メール・Instagram DM・お問い合わせフォームからご連絡ください。</span></div></li>
+      <li><div><strong>変更・キャンセルは、前日の23:59までご自分で。</strong><span>確認メールの専用リンクからできます。当日は、メール・LINE・Instagram DM・お問い合わせフォームからご連絡ください。</span></div></li>
       <li><div><strong>当店の都合でキャンセルをお願いしたときは、次回を無料にします。</strong><span>施術者の体調不良や、夜の特別枠での電車の運休・大きな遅れなどの場合です。</span></div></li>
     </ol>
     <details class="rdet"><summary>くわしい条件を見る（早く着いたとき・回数・返金・夜の特別枠など）</summary>
@@ -104,7 +104,7 @@ function rulesHtml() {
       <li><div><strong>夜の特別枠について</strong><span>夜の特別枠の日は、日中、別のお店で施術をしています。仕事を終えてから電車でイタキモへ向かうため、電車の運休や大きな遅れがあると、開始が遅れたり、やむを得ずキャンセルや日時の変更をお願いしたりすることがあります。あらかじめご了承ください。その場合の対応は、上の「当店の都合でキャンセル・変更をお願いする場合」のとおりです。</span></div></li>
       <li><div><strong>変更・キャンセルの方法</strong><span>前日の23:59までは、確認メールの専用リンクからご自分でできます。</span>
         <ul class="mini"><li>日時の変更：1つのご予約につき2回まで。料金は変更後の日付で計算し直します（早割の条件も変更後の日付で決まります）</li><li>事前決済のご予約で、変更して安くなる場合は差額を自動でお返しします。高くなる場合は、一度キャンセルしてから、改めてご予約ください（同じ日のうちに取り直せば、キャンセルの回数には数えません）</li><li>キャンセル：直近3か月で2回まで。キャンセルのあとにご来店いただければ、回数はリセットされます。事前決済の分は、キャンセルしたその場で全額の返金手続きをします。返金そのものは即時ですが、カードの明細に表示されるまではカード会社側の処理になるため、通常5〜10営業日ほどかかります</li><li>コース（60分・90分）を変えたい場合は、一度キャンセルしてから、改めてご予約ください（同じ日のうちに取り直せば、キャンセルの回数には数えません）</li></ul>
-        <span>当日の場合や、回数を超える場合は、メール（fukusuke@itakimo.net）・Instagram DM・お問い合わせフォームからご連絡ください。</span></div></li>
+        <span>当日の場合や、回数を超える場合は、メール（fukusuke@itakimo.net）・LINE・Instagram DM・お問い合わせフォームからご連絡ください。</span></div></li>
     </ol>
     </details>
     <p class="more">個人情報を守るため、ご予約名は本名でなくてもかまいません。お手数でなければ、ニックネームなど本名以外のお名前をおすすめします。<br>お預かりする情報の扱いは、<a href="/privacy" target="_blank" rel="noopener" style="color:var(--brand);">プライバシーポリシー</a>をご覧ください。</p>
@@ -159,19 +159,20 @@ function doneHtml(b) {
       <div class="row"><span>お支払い</span><span>${esc(b.pay)}</span></div>
       <div class="row total"><span>${b.paid ? "お支払い済み" : "当日のお支払い"}</span><span>${yen(b.total)}</span></div>
     </div>`;
+  const lineNote = `<p class="note" style="margin:0;">営業日のお知らせなどは、<a href="https://line.me/R/ti/p/@771rbwog" target="_blank" rel="noopener" style="color:var(--brand);font-weight:700;">LINE公式アカウント</a>でお届けしています。受け取りたい方だけ、友だち追加してください。</p>`;
   const calBtn = cal ? `<a class="btn ghost" href="${esc(cal)}" target="_blank" rel="noopener" style="display:flex;justify-content:center;text-decoration:none;">カレンダーに登録する</a>` : "";
   if (b.mail) {
     return head + `<p class="note" style="margin:0;">確認メールをお送りしました。前日の18時ごろにも、ご案内のメールをお送りします。届かない場合は、迷惑メールのフォルダもご確認ください。</p>`
       + sheet + calBtn
-      + (sameDay ? `<p class="note" style="margin:0;">本日のご予約のため、変更・キャンセルは確認メールへの返信・Instagram DM・お問い合わせフォームからご連絡ください。</p>` : "")
+      + (sameDay ? `<p class="note" style="margin:0;">本日のご予約のため、変更・キャンセルは確認メールへの返信・LINE・Instagram DM・お問い合わせフォームからご連絡ください。</p>` : "")
       + (b.manage ? `<p class="note" style="margin:0;">前日の23:59までは、<a href="${esc(b.manage)}" style="color:var(--brand);font-weight:700;">こちらのページ</a>からご自分で日時の変更（2回まで）とキャンセルができます。確認メールにも同じリンクを載せています。</p>` : "")
-      + placeHtml();
+      + lineNote + placeHtml();
   }
   return head + `<div class="note" style="margin:0;border-color:var(--brand);background:var(--tint);"><strong>この画面を、スクリーンショットで残してください。</strong><br>メールアドレスのご登録がないため、確認メールと前日のご案内メールは届きません。ご予約の内容は、この画面でのご案内だけになります。</div>`
     + sheet + calBtn
     + (manageAbs ? `<div class="note" style="margin:0;"><strong>変更・キャンセル用のページ</strong>（前日の23:59まで）<br>日時の変更（2回まで）とキャンセルは、下のページからご自分でできます。このページはメールでお送りできないので、ブックマークするか、URLを控えておいてください。<br><a href="${esc(b.manage)}" style="color:var(--brand);font-weight:700;word-break:break-all;">${esc(manageAbs)}</a><br><button type="button" class="btn ghost" id="copyManage" style="margin-top:8px;">URLをコピー</button></div>` : "")
-    + `<p class="note" style="margin:0;">当日の変更・キャンセルは、メール（fukusuke@itakimo.net）・Instagram DM・お問い合わせフォームからご連絡ください。</p>`
-    + placeHtml();
+    + `<p class="note" style="margin:0;">当日の変更・キャンセルは、メール（fukusuke@itakimo.net）・LINE・Instagram DM・お問い合わせフォームからご連絡ください。</p>`
+    + lineNote + placeHtml();
 }
 
 // 予約ページのどこまで進んだかをGA4に送る（同じイベントは1回だけ）
@@ -439,14 +440,14 @@ function manageMain(calHtml) {
       <p class="note" style="margin:0;">ご自分での変更は、あと${b.changesLeft}回できます（この変更を含む）。</p>`;
   }
   if (ui.mstep === "cancel") return info + `<h2>キャンセルの確認</h2>${sheet}<p class="note" style="margin:0;">このご予約をキャンセルします。キャンセル料は頂きません。${b.paid ? `お支払い済みの${yen(b.total)}は、キャンセルしたその場で全額の返金手続きをします。返金そのものは即時ですが、カードの明細に表示されるまではカード会社側の処理になるため、通常5〜10営業日ほどかかります。` : ""}</p>`;
-  const why = b.canCancel ? "" : `<p class="note" style="margin:0;">前日の23:59を過ぎたため、ここからは変更・キャンセルできません。メール（fukusuke@itakimo.net）かInstagram DMでご連絡ください。</p>`;
-  return info + `<h2>ご予約の確認</h2>${sheet}${why}${b.canCancel && !b.canChange ? `<p class="note" style="margin:0;">ご自分での日時の変更は2回までです。これ以上の変更は、メールかInstagram DMでご連絡ください。</p>` : ""}
-    ${b.cancelLimited ? `<p class="note" style="margin:0;">ご自分でのキャンセルは、直近3か月で2回までです（キャンセルのあとにご来店いただければ、回数はリセットされます）。キャンセルの場合は、メールかInstagram DMでご連絡ください。</p>` : ""}
+  const why = b.canCancel ? "" : `<p class="note" style="margin:0;">前日の23:59を過ぎたため、ここからは変更・キャンセルできません。メール（fukusuke@itakimo.net）・LINE・Instagram DMでご連絡ください。</p>`;
+  return info + `<h2>ご予約の確認</h2>${sheet}${why}${b.canCancel && !b.canChange ? `<p class="note" style="margin:0;">ご自分での日時の変更は2回までです。これ以上の変更は、メール・LINE・Instagram DMでご連絡ください。</p>` : ""}
+    ${b.cancelLimited ? `<p class="note" style="margin:0;">ご自分でのキャンセルは、直近3か月で2回までです（キャンセルのあとにご来店いただければ、回数はリセットされます）。キャンセルの場合は、メール・LINE・Instagram DMでご連絡ください。</p>` : ""}
     ${b.canChange || b.canCancel ? `<div class="rules"><h2 style="font-size:15px;margin-bottom:6px;">ご自分でできること（前日の23:59まで）</h2>
       <ul class="mini" style="margin:0;"><li>日時の変更：あと${b.changesLeft}回（1つのご予約につき2回まで）。料金は変更後の日付で計算し直します（早割の条件も変更後の日付で決まります）。事前決済のご予約で料金が高くなる場合は、一度キャンセルしてから改めてご予約ください（同じ日のうちに取り直せば、キャンセルの回数には数えません）。</li>
       <li>キャンセル：${b.cancelLimited ? "回数の上限に達しています" : `あと${b.cancelsLeft}回（直近3か月で2回まで。キャンセルのあとにご来店いただければ、回数はリセットされます）`}。キャンセル料は頂きません。${b.paid ? "お支払い済みの分は全額お返しします。" : ""}</li>
       <li>コース（60分・90分）は変更できません。変えたい場合は、一度キャンセルしてから、改めてご予約ください。同じ日のうちに取り直せば、キャンセルの回数には数えません。</li>
-      <li>当日の場合や回数を超える場合は、メール（fukusuke@itakimo.net）・Instagram DM・お問い合わせフォームからご連絡ください。</li></ul></div>` : ""}`;
+      <li>当日の場合や回数を超える場合は、メール（fukusuke@itakimo.net）・LINE・Instagram DM・お問い合わせフォームからご連絡ください。</li></ul></div>` : ""}`;
 }
 
 function manageBar() {

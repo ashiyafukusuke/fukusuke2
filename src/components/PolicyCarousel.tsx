@@ -53,7 +53,7 @@ export default function PolicyCarousel() {
               className="rounded-2xl p-5 md:p-6 border-2 border-hairline bg-paper-alt flex flex-col justify-start"
             >
               <p className="text-xs md:text-sm text-ink-700 leading-relaxed">
-                ご予約後に、メール・Instagram DM・お問い合わせフォームのいずれかから直接ご連絡ください。
+                ご予約後に、メール・LINE・Instagram DM・お問い合わせフォームのいずれかから直接ご連絡ください。
               </p>
             </motion.div>
           </div>

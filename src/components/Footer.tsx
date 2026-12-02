@@ -61,6 +61,9 @@ export default function Footer() {
               <a href="mailto:fukusuke@itakimo.net" className="text-[13px] text-brand underline hover:no-underline block">
                 ・メール：fukusuke@itakimo.net
               </a>
+              <a href="https://line.me/R/ti/p/@771rbwog" target="_blank" rel="noopener noreferrer" className="text-[13px] text-brand underline hover:no-underline block">
+                ・LINE公式アカウント
+              </a>
               <a href="https://www.instagram.com/fukusuke.ashiya/" target="_blank" rel="noopener noreferrer" className="text-[13px] text-brand underline hover:no-underline block">
                 ・Instagram DM
               </a>

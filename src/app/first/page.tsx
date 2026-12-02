@@ -137,7 +137,7 @@ export default function FirstPage() {
               <li><div><strong>遅れても、終了時間は変わりません。</strong><span>施術・お着替え・お会計まで、ご予約の枠の中で終わります。遅れそうなときも、焦らず安全第一でお越しください。到着は5分前ごろが目安です。</span></div></li>
               <li><div><strong>キャンセル料は頂きません。</strong><span>ただし、無断キャンセルの方からは、以降のご予約をお受けしていません。直前のキャンセルが続く場合も、お受けしないことがあります。体調やご家族の事情、足のけがなどでのキャンセルは、ご連絡があれば対象にしません。</span></div></li>
               <li><div><strong>当店の都合でキャンセルをお願いしたときは、次回を無料にします。</strong><span>施術者の体調不良や、夜の特別枠での電車の運休・大きな遅れなどの場合です。お客様にだけキャンセルの決まりがあるのは公平ではないので、当店の都合の場合にも決まりを設けています。</span></div></li>
-              <li><div><strong>変更・キャンセルの方法</strong><span>ご予約日の前日までは、確認メールの専用リンクからご自身でできます。それ以外は、メール（<a href="mailto:fukusuke@itakimo.net" style={{ color: "#3d3a34" }}>fukusuke@itakimo.net</a>）・Instagram DM・<a href="https://itakimo-hibarigaoka.stores.jp/reserve/itakimo_hibarigaoka/contact" style={{ color: "#3d3a34" }}>お問い合わせフォーム</a>からご連絡ください。細かい条件は、ご予約の画面でご案内しています。</span></div></li>
+              <li><div><strong>変更・キャンセルの方法</strong><span>ご予約日の前日までは、確認メールの専用リンクからご自身でできます。それ以外は、メール（<a href="mailto:fukusuke@itakimo.net" style={{ color: "#3d3a34" }}>fukusuke@itakimo.net</a>）・<a href="https://line.me/R/ti/p/@771rbwog" style={{ color: "#3d3a34" }}>LINE</a>・Instagram DM・<a href="https://itakimo-hibarigaoka.stores.jp/reserve/itakimo_hibarigaoka/contact" style={{ color: "#3d3a34" }}>お問い合わせフォーム</a>からご連絡ください。細かい条件は、ご予約の画面でご案内しています。</span></div></li>
             </ol>
             <p style={{ margin: "14px 0 0", fontSize: "12px", color: "#5c5c5c" }}>ルールを決めている理由は、<Link href="/stance" style={{ color: "#9b321f" }}>イタキモの考え方</Link>に書いています。</p>
           </div>
