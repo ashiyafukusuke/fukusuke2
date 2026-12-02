@@ -241,7 +241,8 @@ function render() {
       <div class="quick${data.quick ? " on" : ""}">${data.quick
         ? `<strong>今日は直前受付中（開始10分前まで）</strong><button class="btn ghost" id="qoff" type="button">1時間前に戻す</button>`
         : `<span>今日の受付：開始1時間前まで</span><button class="btn" id="qon" type="button">今日だけ直前受付にする</button>`}
-        <small>今日の予約が入るか、今日の営業（22:40）が終わると、自動で1時間前に戻ります。</small></div>
+        <button class="btn ghost" id="closeday" type="button">今日の営業を終了</button>
+        <small>直前受付は、今日の予約が入るか、今日の営業（22:40）が終わると、自動で1時間前に戻ります。「今日の営業を終了」は、いまから22:40までの空いている時間をまとめてブロックします（予約は消えません。ブロックはカレンダーから外せます）。</small></div>
       ${vcal}</section>
     <section><h2>予約ブロック（休憩・外出など）</h2>
       <div class="pub">
@@ -411,6 +412,11 @@ function render() {
   const thisSat = satOf(data.today);
   const setQuick = async v => { try { await api("POST", { quick: v }); } catch (e) { alert(e.message); } load(); };
   const qn = document.getElementById("qon"); if (qn) qn.onclick = () => setQuick(true);
+  const cd = document.getElementById("closeday"); if (cd) cd.onclick = async () => {
+    if (!confirm("今日の営業を終了して、このあとの空いている時間をブロックしますか？")) return;
+    try { const r = await api("POST", { closeToday: true }); if (!r.added) alert("ブロックする空き時間はありませんでした。"); } catch (e) { alert(e.message); }
+    load();
+  };
   const qf = document.getElementById("qoff"); if (qf) qf.onclick = () => setQuick(false);
   const setPub = async v => { try { await api("POST", { publish: v }); } catch (e) { alert(e.message); } load(); };
   const pp = document.getElementById("pubplus"); if (pp) pp.onclick = () => { const cur = data.published >= thisSat ? satOf(data.published) : addD(thisSat, -7); setPub(addD(cur, 7)); };

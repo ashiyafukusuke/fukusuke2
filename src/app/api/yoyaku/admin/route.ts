@@ -294,6 +294,25 @@ export async function POST(req: Request) {
       await setSetting("ntfy_topic", t);
       return NextResponse.json({ ok: true });
     }
+    if (b.closeToday === true) {
+      // 今日の営業終了：いまから22:40までの空いている時間を、まとめてブロックする（予約とすでにあるブロックは避ける）
+      const n = jstNow();
+      const S = Math.max(Math.floor(n.min / 5) * 5, 6 * 60), E = 22 * 60 + 40;
+      if (S >= E) return NextResponse.json({ ok: true, added: 0 });
+      const busy = (await sql<{ s: number; e: number }>(
+        `SELECT start_min AS s, end_min AS e FROM bookings WHERE date = $1 AND ${ACTIVE}
+         UNION ALL SELECT start_min AS s, end_min AS e FROM time_blocks WHERE date = $1`,
+        [n.date],
+      )).map((r) => ({ s: Number(r.s), e: Number(r.e) })).filter((r) => r.e > S && r.s < E).sort((x, y) => x.s - y.s);
+      let cur = S, added = 0;
+      for (const r of [...busy, { s: E, e: E }]) {
+        if (r.s > cur) { await sql(`INSERT INTO time_blocks (date, start_min, end_min, note) VALUES ($1, $2, $3, $4)`, [n.date, cur, Math.min(r.s, E), "営業終了"]); added++; }
+        cur = Math.max(cur, r.e);
+        if (cur >= E) break;
+      }
+      await setSetting(QUICK_KEY, "");
+      return NextResponse.json({ ok: true, added });
+    }
     if (typeof b.quick === "boolean") {
       await setSetting(QUICK_KEY, b.quick ? jstNow().date : "");
       return NextResponse.json({ ok: true });
