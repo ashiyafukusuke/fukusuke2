@@ -159,7 +159,7 @@ function doneHtml(b) {
       <div class="row"><span>お支払い</span><span>${esc(b.pay)}</span></div>
       <div class="row total"><span>${b.paid ? "お支払い済み" : "当日のお支払い"}</span><span>${yen(b.total)}</span></div>
     </div>`;
-  const lineNote = `<p class="note" style="margin:0;">営業日のお知らせなどは、<a href="https://line.me/R/ti/p/@771rbwog" target="_blank" rel="noopener" style="color:var(--brand);font-weight:700;">LINE公式アカウント</a>でお届けしています。受け取りたい方だけ、友だち追加してください。</p>`;
+  const lineNote = `<p class="note" style="margin:0;">営業日やイタキモからのお知らせなどは、<a href="https://line.me/R/ti/p/@771rbwog" target="_blank" rel="noopener" style="color:var(--brand);font-weight:700;">LINE公式アカウント</a>でお届けしています。こちらからの配信頻度は週に1〜2回程度です。</p>`;
   const calBtn = cal ? `<a class="btn ghost" href="${esc(cal)}" target="_blank" rel="noopener" style="display:flex;justify-content:center;text-decoration:none;">カレンダーに登録する</a>` : "";
   if (b.mail) {
     return head + `<p class="note" style="margin:0;">確認メールをお送りしました。前日の18時ごろにも、ご案内のメールをお送りします。届かない場合は、迷惑メールのフォルダもご確認ください。</p>`
