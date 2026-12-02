@@ -84,7 +84,7 @@ export async function POST(req: Request) {
     if (!inserted.length) {
       return NextResponse.json({ error: "この時間はご予約いただけなくなりました。別の時間をお選びください。", code: "taken" }, { status: 409 });
     }
-    if (quick) await setSetting(QUICK_KEY, ""); // 予約が入ったら、直前受付は自動で終わる（1時間前に戻す）
+    if (quick && ahead === 0) await setSetting(QUICK_KEY, ""); // 今日の予約が入ったら、直前受付は自動で終わる（別の日の予約では戻さない）
 
     const summary = {
       id,
