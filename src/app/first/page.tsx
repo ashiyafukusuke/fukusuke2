@@ -113,7 +113,7 @@ export default function FirstPage() {
               </div>
             </div>
             <div className="room" style={{ marginTop: "36px", paddingTop: "32px", borderTop: "1px solid #ebe9e4", display: "flex", flexWrap: "wrap", gap: "20px 32px", alignItems: "flex-start" }}>
-              <img src="/images/room-door.jpg" alt="R-09のドアを開けたところ。正面に黒いカーテン、手前にリクライニングチェアと赤いスツールがある小さな個室" loading="lazy" style={{ flex: "0 1 280px", width: "100%", maxWidth: "280px", height: "auto", display: "block", borderRadius: "2px", background: "#f1efea" }} />
+              <img src="/images/room-door.jpg" alt="入口から見た個室。正面に黒いカーテンとリクライニングチェア、左にショップカードとタイマーを置いた木の棚" loading="lazy" style={{ flex: "0 1 280px", width: "100%", maxWidth: "280px", height: "auto", display: "block", borderRadius: "2px", background: "#f1efea" }} />
               <div style={{ flex: "1 1 260px", minWidth: 0 }}>
                 <h3 style={{ margin: "0 0 8px", fontSize: "14px", fontWeight: 700 }}>小さな個室で、ひとりでやっています</h3>
                 <p style={{ margin: 0, fontSize: "13px", color: "#3d3a34" }}>R-09のドアを開けると、このお部屋です。3.4㎡ほどの小さな個室で、施術者の福助がひとりで営業しています。リクライニングチェアに座ったまま受けていただき、ご予約の時間中は貸切です。他のお客様と顔を合わせることはありません。</p>
