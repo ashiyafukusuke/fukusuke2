@@ -1,5 +1,5 @@
 // 予約が確定したときの連絡：お客様への確認メール・店主へのメール・店主のスマホ通知（ntfy）
-import { fmtDate, hm, kindsFor, manageUrl, MAX_CHANGES, site, sql } from "@/lib/yoyaku";
+import { fmtDate, hm, kindsFor, manageUrl, MAX_CHANGES, site, sql, visitSummary } from "@/lib/yoyaku";
 
 const OWNER = "fukusuke@itakimo.net";
 // 店主への予約メールの送り先（届かなかったときの控えに Gmail にも送る）
@@ -132,6 +132,11 @@ export async function notifyConfirmed(id: string, origin: string, opts: { custom
     if (opts.customerOnly) { await withTimeout(Promise.allSettled(tasks)); return; }
     let answers: Record<string, string> = {};
     try { answers = JSON.parse(r.answers || "{}"); } catch {}
+    // 電話番号で照合した、これまでの来店
+    const past = r.tel ? await sql<{ date: string; name: string | null }>(
+      `SELECT date, name FROM bookings WHERE tel = $1 AND status = 'confirmed' AND id <> $2 AND date < $3`, [r.tel, r.id, r.date]) : [];
+    const h = visitSummary(past, r.date!, r.name);
+    const ago = (n: number) => (n >= 60 ? `約${Math.round(n / 30)}か月ぶり` : `${n}日ぶり`);
     const ownerText = [
       `新しいご予約が入りました。`,
       ``,
@@ -141,6 +146,8 @@ export async function notifyConfirmed(id: string, origin: string, opts: { custom
       `お支払い：${d.pay}　${d.total}`,
       `ご予約名：${r.name} 様`,
       `電話：${r.tel || "なし"}`,
+      h ? `これまでの来店：${h.count}回（前回 ${fmtDate(h.last)}・${ago(h.gap)}）` : r.tel ? `これまでの来店：なし（電話番号で照合）` : null,
+      h && h.names.length ? `以前のご予約名：${h.names.join("、")}` : null,
       `メール：${r.mail || "なし"}`,
       answers.first ? `足つぼ専門店は初めて：${answers.first}` : null,
       answers.hurt ? `けが・痛み・腫れ：${answers.hurt}` : null,
@@ -153,7 +160,7 @@ export async function notifyConfirmed(id: string, origin: string, opts: { custom
     tasks.push(sendMail(OWNER_TO, `【予約】${d.short} ${d.min}分 ${r.name} 様`, ownerText));
 
     const topic = await getSetting("ntfy_topic");
-    if (topic) tasks.push(push(topic, "イタキモ 予約が入りました", `${d.short}　${d.min}分　${r.pay === "card" ? "事前決済" : "当日払い"}`, `${site(origin)}/yoyaku/admin`));
+    if (topic) tasks.push(push(topic, "イタキモ 予約が入りました", `${d.short}　${d.min}分　${r.pay === "card" ? "事前決済" : "当日払い"}${h ? `　${h.count + 1}回目・${ago(h.gap)}` : ""}`, `${site(origin)}/yoyaku/admin`));
 
     await withTimeout(Promise.allSettled(tasks));
   } catch (e) {

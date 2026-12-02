@@ -120,6 +120,15 @@ function sumTable(title, m) {
   if (!ks.length) return "";
   return `<p class="legend" style="margin:10px 0 2px;"><b>${title}</b></p>` + ks.map(k => `<div class="m" style="display:flex;justify-content:space-between;max-width:420px;"><span>${esc(k)}</span><span>${m[k].n}件　${yen(m[k].yen)}</span></div>`).join("");
 }
+// 電話番号で照合した、これまでの来店（回数・前回からの間隔・以前の予約名・最近の来店日）
+function histText(b) {
+  const h = b.hist; if (!h) return "";
+  const ago = h.gap >= 60 ? `約${Math.round(h.gap / 30)}か月ぶり` : `${h.gap}日ぶり`;
+  const md = s => `${+s.slice(5, 7)}/${+s.slice(8)}`;
+  return `過去の来店 ${h.count}回・前回 ${md(h.last)}（${ago}）`
+    + (h.names.length ? `<br>以前の予約名：${h.names.map(esc).join("、")}` : "")
+    + (h.count > 1 ? `<br>最近の来店：${h.dates.map(md).join("・")}` : "");
+}
 function statsHtml(t) {
   if (!t) return "";
   const pct = (a, b) => b ? Math.round(a / b * 100) + "%" : "—";
@@ -195,7 +204,7 @@ function render() {
       <span></span><span class="m">¥${Number(b.total).toLocaleString()}　${esc(b.tel || "")} ${esc(b.mail || "")}</span>
       ${qa ? `<span></span><span class="m">${esc(qa)}</span>` : ""}
       ${b.memo ? `<span></span><span class="m">メモ：${esc(b.memo)}</span>` : ""}
-      ${b.visits ? `<span></span><span class="m" style="color:#2f6b3a;font-weight:700;">この方の過去の来店：${b.visits}回</span>` : ""}
+      ${b.hist ? `<span></span><span class="m" style="color:#2f6b3a;font-weight:700;">${histText(b)}</span>` : ""}
       ${b.tel ? `<span></span><span class="m">お客様メモ（お客様には見えません）：<span style="white-space:pre-line;">${esc(b.note || "なし")}</span> <button class="btn ghost" data-note="${esc(b.tel)}">編集</button>
         <span id="ne-${esc(b.id)}" data-tel="${esc(b.tel)}" style="display:none;"><textarea rows="3" style="width:100%;">${esc(b.note || "")}</textarea><button class="btn" data-notesave="${esc(b.id)}">メモを保存</button></span></span>` : ""}
       ${b.source ? `<span></span><span class="m">経由：${esc(b.source)}</span>` : ""}
@@ -374,6 +383,7 @@ function render() {
       <div class="info">${fmt(b.date)} ${hm(+b.start_min)}〜${hm(+b.end_min)}・${b.course === "c90" ? "90分" : b.course === "c40" ? "40分" : "60分"}・${b.visit === "first" ? "はじめて" : "2回目以降"}<br>
         ${b.status === "pending" ? "決済待ち" : card ? "事前決済済み" : "当日払い"}　¥${Number(b.total).toLocaleString()}<br>
         ${b.tel ? `<a href="tel:${esc(b.tel)}">${esc(b.tel)}</a>` : "電話なし"}　${esc(b.mail || "")}
+        ${b.hist ? `<br><span style="color:#2f6b3a;font-weight:700;">${histText(b)}</span>` : ""}
         ${b.note ? `<br><span style="white-space:pre-line;color:var(--muted);">メモ：${esc(b.note)}</span>` : ""}</div>
       <div class="two"><label>日付<select name="date">${dOpts(b.date)}</select></label><label>開始<select name="start">${tOpts(+b.start_min)}</select></label></div>
       <div class="two"><label>コース<select name="cid" ${card ? "disabled" : ""}><option value="c60" ${b.course === "c60" || !b.course ? "selected" : ""}>60分</option><option value="c90" ${b.course === "c90" ? "selected" : ""}>90分</option><option value="c40" ${b.course === "c40" ? "selected" : ""}>40分（朝の特別プラン）</option></select></label>

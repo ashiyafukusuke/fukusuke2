@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import crypto from "node:crypto";
 import { getSetting, notifyChange, notifyConfirmed, push, setSetting } from "@/lib/notify";
-import { ACTIVE, COURSES, REBOOKED, addDays, daysBetween, price, defaultKind, ensureTables, fmtDate, hm, HORIZON, jstNow, kindsFor, QUICK_KEY, quickActive, sql, stripe } from "@/lib/yoyaku";
+import { ACTIVE, COURSES, REBOOKED, addDays, daysBetween, price, defaultKind, ensureTables, fmtDate, hm, HORIZON, jstNow, kindsFor, QUICK_KEY, quickActive, sql, stripe, visitSummary } from "@/lib/yoyaku";
 
 export const dynamic = "force-dynamic";
 
@@ -135,11 +135,16 @@ export async function GET(req: Request) {
     const tels = Array.from(new Set(bookings.map((b) => b.tel).filter(Boolean))) as string[];
     if (tels.length) {
       const notes = await sql<{ tel: string; note: string }>(`SELECT tel, note FROM customer_notes WHERE tel IN (SELECT jsonb_array_elements_text($1::jsonb))`, [tels]);
-      const visits = await sql<{ tel: string; n: string }>(
-        `SELECT tel, count(*) AS n FROM bookings WHERE tel IN (SELECT jsonb_array_elements_text($1::jsonb)) AND status = 'confirmed' AND date < $2 GROUP BY tel`, [tels, now.date]);
+      const past = await sql<{ tel: string; date: string; name: string | null }>(
+        `SELECT tel, date, name FROM bookings WHERE tel IN (SELECT jsonb_array_elements_text($1::jsonb)) AND status = 'confirmed' AND date < $2`, [tels, now.date]);
       const nmap = Object.fromEntries(notes.map((x) => [x.tel, x.note]));
-      const vmap = Object.fromEntries(visits.map((x) => [x.tel, Number(x.n)]));
-      for (const b of bookings as Record<string, unknown>[]) { if (b.tel) { b.note = nmap[b.tel as string] || ""; b.visits = vmap[b.tel as string] || 0; } }
+      for (const b of bookings as Record<string, unknown>[]) {
+        if (!b.tel) continue;
+        b.note = nmap[b.tel as string] || "";
+        const h = visitSummary(past.filter((v) => v.tel === b.tel), String(b.date), b.name as string | null);
+        b.visits = h ? h.count : 0;
+        b.hist = h;
+      }
     }
     return NextResponse.json({ today: now.date, days, bookings, ntfy, published, quick, blocked, blocks });
   } catch (e) {

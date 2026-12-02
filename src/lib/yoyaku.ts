@@ -123,6 +123,15 @@ export function slotOk(kind: DayKind, c: Course, start: number, booked: Booked[]
   return !booked.some((b) => start < b.e + GAP && b.s < e);
 }
 
+// 来店履歴の要約（電話番号で照合した、この予約より前の確定済みの予約）
+export type PastVisit = { date: string; name: string | null };
+export function visitSummary(past: PastVisit[], date: string, name: string | null) {
+  const p = past.filter((v) => v.date < date).sort((a, b) => (a.date < b.date ? 1 : -1));
+  if (!p.length) return null;
+  const names = Array.from(new Set(p.map((v) => (v.name || "").trim()).filter((n) => n && n !== (name || "").trim())));
+  return { count: p.length, last: p[0].date, gap: daysBetween(p[0].date, date), names, dates: p.slice(0, 5).map((v) => v.date) };
+}
+
 // ---- データベース（Neon の HTTP 経由。追加のライブラリは使わない） ----
 function dbUrl() {
   const u = process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.STORAGE_URL;
