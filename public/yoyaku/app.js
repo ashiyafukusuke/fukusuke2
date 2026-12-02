@@ -177,8 +177,16 @@ function doneHtml(b) {
 
 // 予約ページのどこまで進んだかをGA4に送る（同じイベントは1回だけ）
 const TRK = new Set();
-function trk(name, params) {
-  if (TRK.has(name)) return; TRK.add(name);
+// 選んだ日時（GA4のパラメータ。個人情報は含めない）
+function slotParams() {
+  const p = { course: ui.cid };
+  if (ui.date) { p.yk_date = ui.date; p.yk_ahead = ahead(ui.date); }
+  if (ui.time != null) p.yk_time = hmStr(ui.time);
+  return p;
+}
+function hmStr(m) { return Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0"); }
+function trk(name, params, key) {
+  const k = key || name; if (TRK.has(k)) return; TRK.add(k);
   try { window.gtag && gtag("event", name, Object.assign({ yoyaku_source: SOURCE }, params || {})); } catch {}
 }
 function render() {
@@ -331,7 +339,7 @@ function render() {
   document.querySelectorAll("[data-d]").forEach(b => b.onclick = () => {
     ui.date = b.dataset.d;
     // 日付の種類も別イベントで記録（通し営業の日か、朝・夜だけの日か）
-    if (ui.mode !== "manage") { trk("yk_4_date"); trk(kindOf(ui.date) === "full" ? "yk_4_day_full" : "yk_4_day_night"); }
+    if (ui.mode !== "manage") { trk("yk_4_date", slotParams(), "yk_4_date:" + ui.date); trk(kindOf(ui.date) === "full" ? "yk_4_day_full" : "yk_4_day_night"); }
     ui.time = null; render();
     // 日付を選んだあと、開始時間のボタンが画面に入るところまでスクロールする（カレンダーの下に隠れて見えないため）
     const slot = document.querySelector("[data-t]");
@@ -347,7 +355,7 @@ function render() {
       }
     }
   });
-  document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { ui.time = Number(b.dataset.t); if (ui.mode !== "manage") trk("yk_5_time"); render(); });
+  document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { ui.time = Number(b.dataset.t); if (ui.mode !== "manage") trk("yk_5_time", slotParams(), "yk_5_time:" + ui.date + ui.time); render(); });
   if (ui.step === 3) {
     const g = id => document.getElementById(id);
     g("fn").oninput = e => ui.f.name = e.target.value; g("ft").oninput = e => ui.f.tel = e.target.value;
@@ -367,7 +375,7 @@ function render() {
     if (ui.step === 3) return submit(c);
     if (ui.step === 4) { location.href = "/"; return; }
     ui.info = ""; ui.step++;
-    trk(ui.step === 2 ? "yk_3_to_datetime" : "yk_6_to_form", { course: ui.cid, pay: ui.pay });
+    trk(ui.step === 2 ? "yk_3_to_datetime" : "yk_6_to_form", Object.assign(slotParams(), { pay: ui.pay }));
     render(); scrollTo(0,0);
   };
   document.querySelectorAll(".rdet").forEach(d => d.ontoggle = () => { if (d.open) trk("yk_rules_open"); });
@@ -391,7 +399,7 @@ async function submit(c) {
   if (ui.visit === "first" && (!ui.q.first || !ui.q.hurt)) { ui.err = "必須のご質問にお答えください。"; return render(); }
   if (!ui.f.agree) { ui.err = "「ご予約の前に」の確認にチェックを入れてください。"; return render(); }
   ui.err = ""; ui.busy = true; render();
-  const sent = trkNow("yk_7_submit", { pay: ui.pay });
+  const sent = trkNow("yk_7_submit", Object.assign(slotParams(), { pay: ui.pay }));
   try {
     const res = await fetch("/api/yoyaku/book", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({
       visit: ui.visit, cid: ui.cid, pay: ui.pay, date: ui.date, time: ui.time,
