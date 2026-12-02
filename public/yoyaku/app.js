@@ -65,7 +65,7 @@ function slots(s, c) {
   const add = (w, morning) => {
     for (let m = w.s; m + c.min <= w.e && m <= w.last; m += w.step) {
       // 当日は開始1時間前まで。直前（終わってから60分以内）に別の予約があり、すでに店にいる時間は開始10分前まで
-      const onsite = res.some(b => !b.blk && b.e <= m && m - b.e <= 60);
+      const onsite = res.some(b => !b.blk && b.e <= m && m - b.e <= 60) || (av.quick && a === 0); // 今日は直前受付中
       if (morning) {
         // 朝の枠は前日の22:00まで。直前に別の朝の予約があり、すでに店にいる時間は当日も開始10分前まで
         const open = a >= 2 || (a === 1 && jstMinNow() < MORNING_CUTOFF);

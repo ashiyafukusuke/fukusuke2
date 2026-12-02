@@ -92,8 +92,14 @@ export function morningClosed(ahead: number, nowMin: number) {
   return ahead < 1 || (ahead === 1 && nowMin >= MORNING_CUTOFF);
 }
 
-// 指定の開始時刻が予約できるかどうか
-export function slotOk(kind: DayKind, c: Course, start: number, booked: Booked[], ahead: number, nowMin: number) {
+// 直前受付（管理画面のボタン）。入れた日の営業終了（22:40）まで、または次の予約が入るまで有効
+export const QUICK_KEY = "quick_until";
+export function quickActive(value: string, now: { date: string; min: number }) {
+  return value === now.date && now.min < 22 * 60 + 40;
+}
+
+// 指定の開始時刻が予約できるかどうか（quick: 今日は直前受付中）
+export function slotOk(kind: DayKind, c: Course, start: number, booked: Booked[], ahead: number, nowMin: number, quick = false) {
   if (kind === "closed") return false;
   if (ahead < 0 || ahead > HORIZON) return false;
   const fits = (w: { s: number; e: number; step: number; last: number }) =>
@@ -103,13 +109,14 @@ export function slotOk(kind: DayKind, c: Course, start: number, booked: Booked[]
   if (inMorning) {
     // 朝の枠は前日の22:00まで。ただし、直前に別の朝の予約があり、すでに店にいる時間は当日も開始10分前まで
     if (morningClosed(ahead, nowMin)) {
-      if (!alreadyOnsite(start, booked)) return false;
+      const q = quick && ahead === 0;
+      if (!q && !alreadyOnsite(start, booked)) return false;
       if (ahead === 0 && start < nowMin + CUTOFF_ONSITE) return false;
     }
   } else {
     const h = hoursOf(kind);
     if (!fits(h)) return false;
-    if (ahead === 0 && start < nowMin + (alreadyOnsite(start, booked) ? CUTOFF_ONSITE : CUTOFF)) return false;
+    if (ahead === 0 && start < nowMin + (quick || alreadyOnsite(start, booked) ? CUTOFF_ONSITE : CUTOFF)) return false;
     if (kind === "night" && booked.some((b) => !b.blk && b.s >= h.s)) return false; // 夜の特別枠は1日1組
   }
   const e = start + c.min + GAP;

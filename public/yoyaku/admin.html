@@ -35,6 +35,9 @@ input, button { font:inherit; }
 .cal button.night { background:var(--night); color:#fff; border-color:var(--night); }
 .cal button.custom { outline:2px dashed var(--brand); outline-offset:-4px; }
 .legend { font-size:12px; color:var(--muted); }
+.quick { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; padding:10px 12px; margin:0 0 12px; border:1px solid var(--line); border-radius:6px; background:#fff; }
+.quick.on { border-color:var(--brand); background:#fbf3f1; }
+.quick small { flex-basis:100%; font-size:12px; color:var(--muted); }
 select { font:inherit; font-size:15px; padding:8px; border:1px solid var(--line); border-radius:4px; background:#fff; }
 .cal button.off { opacity:.35; }
 .cal button.off::after { content:"非公開"; font-size:9px; }
@@ -234,7 +237,12 @@ function render() {
     <p class="legend" style="margin:4px 0 0;">横にスワイプで先の日へ。空いているところをタップすると電話予約・ブロックを入れられます。予約・ブロックをタップすると編集できます。</p>`;
 
   app.innerHTML = `<h1>予約の管理</h1>
-    <section><h2>予約カレンダー</h2>${vcal}</section>
+    <section><h2>予約カレンダー</h2>
+      <div class="quick${data.quick ? " on" : ""}">${data.quick
+        ? `<strong>今日は直前受付中（開始10分前まで）</strong><button class="btn ghost" id="qoff" type="button">1時間前に戻す</button>`
+        : `<span>今日の受付：開始1時間前まで</span><button class="btn" id="qon" type="button">今日だけ直前受付にする</button>`}
+        <small>次の予約が入るか、今日の営業（22:40）が終わると、自動で1時間前に戻ります。</small></div>
+      ${vcal}</section>
     <section><h2>予約ブロック（休憩・外出など）</h2>
       <div class="pub">
         <div class="row">
@@ -401,6 +409,9 @@ function render() {
   const addD = (s, n) => new Date(Date.parse(s + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
   const satOf = s => addD(s, 6 - new Date(s + "T00:00:00Z").getUTCDay());
   const thisSat = satOf(data.today);
+  const setQuick = async v => { try { await api("POST", { quick: v }); } catch (e) { alert(e.message); } load(); };
+  const qn = document.getElementById("qon"); if (qn) qn.onclick = () => setQuick(true);
+  const qf = document.getElementById("qoff"); if (qf) qf.onclick = () => setQuick(false);
   const setPub = async v => { try { await api("POST", { publish: v }); } catch (e) { alert(e.message); } load(); };
   const pp = document.getElementById("pubplus"); if (pp) pp.onclick = () => { const cur = data.published >= thisSat ? satOf(data.published) : addD(thisSat, -7); setPub(addD(cur, 7)); };
   const pm = document.getElementById("pubminus"); if (pm) pm.onclick = () => { const n = addD(satOf(data.published), -7); setPub(n < thisSat ? thisSat : n); };

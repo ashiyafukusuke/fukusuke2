@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { getSetting, notifyConfirmed } from "@/lib/notify";
+import { getSetting, notifyConfirmed, setSetting } from "@/lib/notify";
 import crypto from "node:crypto";
 import {
-  ACTIVE, COURSES, daysBetween, isBlocked, isMorning, morningClosed, ensureTables, fmtDate, hm, jstNow, kindsFor, price, slotOk, sql, stripe, bookedFor,
+  ACTIVE, QUICK_KEY, quickActive, COURSES, daysBetween, isBlocked, isMorning, morningClosed, ensureTables, fmtDate, hm, jstNow, kindsFor, price, slotOk, sql, stripe, bookedFor,
 } from "@/lib/yoyaku";
 
 export const dynamic = "force-dynamic";
@@ -52,7 +52,8 @@ export async function POST(req: Request) {
     const pub = await getSetting("published_until");
     const kind = pub && date > pub ? "closed" : (await kindsFor(date, date))(date);
     const booked = (await bookedFor(date, date)).map(({ s, e, blk }) => ({ s, e, blk }));
-    if (!slotOk(kind, c, start, booked, ahead, now.min)) {
+    const quick = quickActive(await getSetting(QUICK_KEY), now);
+    if (!slotOk(kind, c, start, booked, ahead, now.min, quick)) {
       if (kind !== "closed" && isMorning(c, start, kind) && morningClosed(ahead, now.min)) {
         return NextResponse.json({ error: "朝の枠（6:30〜9:00）のご予約は、前日の22:00までです。別の時間をお選びください。", code: "taken" }, { status: 409 });
       }
@@ -83,6 +84,7 @@ export async function POST(req: Request) {
     if (!inserted.length) {
       return NextResponse.json({ error: "この時間はご予約いただけなくなりました。別の時間をお選びください。", code: "taken" }, { status: 409 });
     }
+    if (quick) await setSetting(QUICK_KEY, ""); // 予約が入ったら、直前受付は自動で終わる（1時間前に戻す）
 
     const summary = {
       id,

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import crypto from "node:crypto";
 import { getSetting, notifyChange, notifyConfirmed, push, setSetting } from "@/lib/notify";
-import { ACTIVE, COURSES, REBOOKED, addDays, daysBetween, price, defaultKind, ensureTables, fmtDate, hm, HORIZON, jstNow, kindsFor, sql, stripe } from "@/lib/yoyaku";
+import { ACTIVE, COURSES, REBOOKED, addDays, daysBetween, price, defaultKind, ensureTables, fmtDate, hm, HORIZON, jstNow, kindsFor, QUICK_KEY, quickActive, sql, stripe } from "@/lib/yoyaku";
 
 export const dynamic = "force-dynamic";
 
@@ -96,6 +96,7 @@ export async function GET(req: Request) {
     );
     const ntfy = await getSetting("ntfy_topic");
     const published = await getSetting("published_until");
+    const quick = quickActive(await getSetting(QUICK_KEY), now);
     const blocked = await sql(`SELECT id, tel, mail, name, created_at FROM blocked ORDER BY id DESC`);
     // お客様ごとの、これまでのキャンセル回数（電話番号かメールが一致）
     const stats = await sql<{ id: string; cancels: string }>(
@@ -118,7 +119,7 @@ export async function GET(req: Request) {
       const vmap = Object.fromEntries(visits.map((x) => [x.tel, Number(x.n)]));
       for (const b of bookings as Record<string, unknown>[]) { if (b.tel) { b.note = nmap[b.tel as string] || ""; b.visits = vmap[b.tel as string] || 0; } }
     }
-    return NextResponse.json({ today: now.date, days, bookings, ntfy, published, blocked, blocks });
+    return NextResponse.json({ today: now.date, days, bookings, ntfy, published, quick, blocked, blocks });
   } catch (e) {
     console.error(e);
     return NextResponse.json({ error: "読み込めませんでした。" }, { status: 500 });
@@ -291,6 +292,10 @@ export async function POST(req: Request) {
       const t = b.ntfy.trim();
       if (t && !/^[A-Za-z0-9_-]{8,64}$/.test(t)) return NextResponse.json({ error: "合言葉は半角英数字8文字以上にしてください。" }, { status: 400 });
       await setSetting("ntfy_topic", t);
+      return NextResponse.json({ ok: true });
+    }
+    if (typeof b.quick === "boolean") {
+      await setSetting(QUICK_KEY, b.quick ? jstNow().date : "");
       return NextResponse.json({ ok: true });
     }
     if (typeof b.publish === "string" && (b.publish === "" || /^\d{4}-\d{2}-\d{2}$/.test(b.publish))) {

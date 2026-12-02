@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSetting } from "@/lib/notify";
-import { addDays, bookedFor, ensureTables, HORIZON, jstNow, kindsFor } from "@/lib/yoyaku";
+import { addDays, bookedFor, ensureTables, HORIZON, jstNow, kindsFor, QUICK_KEY, quickActive } from "@/lib/yoyaku";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +20,8 @@ export async function GET() {
       if (k !== "closed") days[d] = k;
     }
     const booked = await bookedFor(now.date, to);
-    return NextResponse.json({ today: now.date, nowMin: now.min, days, booked });
+    const quick = quickActive(await getSetting(QUICK_KEY), now);
+    return NextResponse.json({ today: now.date, nowMin: now.min, days, booked, quick });
   } catch (e) {
     console.error(e);
     return NextResponse.json({ error: "空き状況を読み込めませんでした。" }, { status: 500 });
