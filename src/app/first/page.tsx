@@ -64,9 +64,9 @@ export default function FirstPage() {
             </div>
             <a href="/yoyaku" style={{ background: "#9b321f", color: "#ffffff", textDecoration: "none", padding: "12px 28px", borderRadius: "3px", fontWeight: 500, fontSize: "14px", letterSpacing: "0.1em", minHeight: "44px", display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box" }}>空き時間を見る</a>
           </div>
-          <div style={{ marginTop: "28px", maxWidth: "720px" }}>
+          <div style={{ marginTop: "28px", maxWidth: "420px" }}>
             <figure style={{ margin: 0 }}>
-              <img src="/images/first-chair.jpg" alt="リクライニングチェアと、クリームを置いた木の棚" style={{ display: "block", width: "100%", aspectRatio: "4 / 3", objectFit: "cover", background: "#f1efea" }} />
+              <img src="/images/first-chair.jpg" alt="濃いグレーのカバーをかけたリクライニングチェア。クッションの前に、白いバクのぬいぐるみ" style={{ display: "block", width: "100%", aspectRatio: "4 / 5", objectFit: "cover", background: "#f1efea" }} />
               <figcaption style={{ marginTop: "8px", fontSize: "12px", color: "#5c5c5c" }}>施術はこのチェアに座ったまま受けていただきます。</figcaption>
             </figure>
           </div>
