@@ -191,7 +191,7 @@ async function api(method, body) {
   return j;
 }
 async function load() {
-  try { data = await api("GET"); err = ""; try { localStorage.setItem("itakimo-admin", pass); } catch {} }
+  try { data = await api("GET"); err = ""; try { localStorage.setItem("itakimo-admin", pass); localStorage.setItem("itakimo-owner", "1"); } catch {} }
   catch (e) { data = null; err = e.message; }
   render();
   if (data) loadSales();

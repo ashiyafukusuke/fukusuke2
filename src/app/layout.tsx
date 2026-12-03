@@ -68,6 +68,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               window.dataLayer = window.dataLayer || [];
               function gtag(){dataLayer.push(arguments);}
               gtag('js', new Date());
+              try { if (localStorage.getItem('itakimo-owner') === '1') window['ga-disable-G-HHQGT4N5TQ'] = true; } catch (e) {}
               gtag('config', 'G-HHQGT4N5TQ');
               try {
                 var q = new URLSearchParams(location.search);
