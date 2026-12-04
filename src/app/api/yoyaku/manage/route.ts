@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import {
+  nightGuard,
   ACTIVE, blocksFor, COURSES, daysBetween, MAX_SELF_CANCELS, selfCancelCount, ensureTables, fmtDate, hm, jstNow, kindsFor, MAX_CHANGES, price, selfServiceOk, slotOk, sql, stripe,
 } from "@/lib/yoyaku";
 import { getSetting, notifyChange } from "@/lib/notify";
@@ -94,12 +95,14 @@ export async function POST(req: Request) {
       const now = jstNow();
       const ahead = daysBetween(now.date, date);
       const pub = await getSetting("published_until");
-      const kind = pub && date > pub ? "closed" : (await kindsFor(date, date))(date);
+      const kf = await kindsFor(date, date);
+      const kind = pub && date > pub ? "closed" : kf(date);
+      const ns = kf.ns(date);
       const others = await sql<{ start_min: string; end_min: string }>(
         `SELECT start_min, end_min FROM bookings WHERE date = $1 AND id <> $2 AND ${ACTIVE}`, [date, r.id],
       );
       const booked = [...others.map((o) => ({ s: Number(o.start_min), e: Number(o.end_min), blk: false })), ...(await blocksFor(date, date))];
-      if (!slotOk(kind, c, start, booked, ahead, now.min)) {
+      if (!slotOk(kind, c, start, booked, ahead, now.min, false, ns)) {
         return NextResponse.json({ error: "この時間はご予約いただけません。別の時間をお選びください。", code: "taken" }, { status: 409 });
       }
       const p = price(c, r.visit as "first" | "repeat", r.pay as "onsite" | "card", ahead);
@@ -111,14 +114,13 @@ export async function POST(req: Request) {
         return NextResponse.json({ ok: true, preview: { when: `${fmtDate(date)} ${hm(start)}〜${hm(start + c.min)}`, total: p.total, before: v.total, refund: paidCard ? v.total - p.total : 0 } });
       }
       const end = start + c.min;
-      const night = kind === "night";
       const updated = await sql(
         `UPDATE bookings SET date = $2, start_min = $3, end_min = $4, base = $5, discount = $6, total = $7, change_count = change_count + 1, reminded_at = NULL
          WHERE id = $1 AND status = 'confirmed' AND change_count < ${MAX_CHANGES}
          AND NOT EXISTS (SELECT 1 FROM bookings o WHERE o.date = $2 AND o.id <> $1 AND (o.status = 'confirmed' OR (o.status = 'pending' AND o.hold_until > now()))
-           AND ($8 = 'true' OR ($3::int < o.end_min + 15 AND o.start_min < $4::int + 15)))
+           AND (($8::int >= 0 AND o.start_min >= $8::int) OR ($3::int < o.end_min + 15 AND o.start_min < $4::int + 15)))
          RETURNING id`,
-        [r.id, date, start, end, p.base, p.off, paidCard ? p.total : p.total, night ? "true" : "false"],
+        [r.id, date, start, end, p.base, p.off, paidCard ? p.total : p.total, nightGuard(kind, ns, start)],
       );
       if (!updated.length) return NextResponse.json({ error: "この時間はご予約いただけなくなりました。別の時間をお選びください。", code: "taken" }, { status: 409 });
       let refunded = 0;

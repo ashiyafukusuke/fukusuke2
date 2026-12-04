@@ -69,9 +69,16 @@ export function defaultKind(date: string): DayKind {
   return w === 3 || w === 4 ? "full" : "closed";
 }
 
-export function hoursOf(kind: DayKind) {
+// ns：夜の日の開始時刻を管理画面で早めた日（新橋を早上がりした日など）。その日は ns から22:40まで受け付け、1日1組の制限はかけない
+export const NIGHT_START = 21 * 60 + 10;
+export function hoursOf(kind: DayKind, ns: number | null = null) {
   if (kind === "full") return { s: 9 * 60, e: 22 * 60 + 40, step: 15, last: 22 * 60 + 40 };
-  return { s: 21 * 60 + 10, e: 22 * 60 + 40, step: 10, last: 21 * 60 + 40 };
+  if (ns != null) return { s: ns, e: 22 * 60 + 40, step: 10, last: 22 * 60 + 40 };
+  return { s: NIGHT_START, e: 22 * 60 + 40, step: 10, last: 21 * 60 + 40 };
+}
+// 夜の特別枠が1日1組になる日の、組数を数える開始時刻（なければ -1）。予約を入れる直前の重なり確認に使う
+export function nightGuard(kind: DayKind, ns: number | null, start: number) {
+  return kind === "night" && ns == null && start >= NIGHT_START ? NIGHT_START : -1;
 }
 
 export type Booked = { s: number; e: number; blk?: boolean };
@@ -99,7 +106,7 @@ export function quickActive(value: string, now: { date: string; min: number }) {
 }
 
 // 指定の開始時刻が予約できるかどうか（quick: 今日は直前受付中）
-export function slotOk(kind: DayKind, c: Course, start: number, booked: Booked[], ahead: number, nowMin: number, quick = false) {
+export function slotOk(kind: DayKind, c: Course, start: number, booked: Booked[], ahead: number, nowMin: number, quick = false, ns: number | null = null) {
   if (kind === "closed") return false;
   if (ahead < 0 || ahead > HORIZON) return false;
   const fits = (w: { s: number; e: number; step: number; last: number }) =>
@@ -117,7 +124,7 @@ export function slotOk(kind: DayKind, c: Course, start: number, booked: Booked[]
     const h = hoursOf(kind);
     if (!fits(h)) return false;
     if (ahead === 0 && start < nowMin + (quick || alreadyOnsite(start, booked) ? CUTOFF_ONSITE : CUTOFF)) return false;
-    if (kind === "night" && booked.some((b) => !b.blk && b.s >= h.s)) return false; // 夜の特別枠は1日1組
+    if (kind === "night" && ns == null && booked.some((b) => !b.blk && b.s >= h.s)) return false; // 夜の特別枠は1日1組（開始を早めた日を除く）
   }
   const e = start + c.min + GAP;
   return !booked.some((b) => start < b.e + GAP && b.s < e);
@@ -175,6 +182,7 @@ export function ensureTables() {
         date text PRIMARY KEY,
         kind text NOT NULL
       )`);
+      await sql(`ALTER TABLE open_days ADD COLUMN IF NOT EXISTS night_start int`);
       await sql(`CREATE TABLE IF NOT EXISTS bookings (
         id text PRIMARY KEY,
         created_at timestamptz NOT NULL DEFAULT now(),
@@ -238,9 +246,11 @@ export function ensureTables() {
 export const ACTIVE = `(status = 'confirmed' OR (status = 'pending' AND hold_until > now()))`;
 
 export async function kindsFor(from: string, to: string) {
-  const rows = await sql<{ date: string; kind: string }>(`SELECT date, kind FROM open_days WHERE date >= $1 AND date <= $2`, [from, to]);
+  const rows = await sql<{ date: string; kind: string; night_start: string | null }>(`SELECT date, kind, night_start FROM open_days WHERE date >= $1 AND date <= $2`, [from, to]);
   const m = new Map(rows.map((r) => [r.date, r.kind as DayKind]));
-  return (d: string): DayKind => m.get(d) ?? defaultKind(d);
+  const n = new Map(rows.filter((r) => r.night_start != null && r.kind === "night").map((r) => [r.date, Number(r.night_start)]));
+  const f = (d: string): DayKind => m.get(d) ?? defaultKind(d);
+  return Object.assign(f, { ns: (d: string): number | null => n.get(d) ?? null });
 }
 
 export async function bookedFor(from: string, to: string) {

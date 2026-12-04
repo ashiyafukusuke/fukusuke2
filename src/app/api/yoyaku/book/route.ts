@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getSetting, notifyConfirmed, setSetting } from "@/lib/notify";
 import crypto from "node:crypto";
 import {
+  nightGuard,
   ACTIVE, QUICK_KEY, quickActive, COURSES, daysBetween, isBlocked, isMorning, morningClosed, ensureTables, fmtDate, hm, jstNow, kindsFor, price, slotOk, sql, stripe, bookedFor,
 } from "@/lib/yoyaku";
 
@@ -50,10 +51,12 @@ export async function POST(req: Request) {
     const now = jstNow();
     const ahead = daysBetween(now.date, date);
     const pub = await getSetting("published_until");
-    const kind = pub && date > pub ? "closed" : (await kindsFor(date, date))(date);
+    const kf = await kindsFor(date, date);
+    const kind = pub && date > pub ? "closed" : kf(date);
+    const ns = kf.ns(date);
     const booked = (await bookedFor(date, date)).map(({ s, e, blk }) => ({ s, e, blk }));
     const quick = quickActive(await getSetting(QUICK_KEY), now);
-    if (!slotOk(kind, c, start, booked, ahead, now.min, quick)) {
+    if (!slotOk(kind, c, start, booked, ahead, now.min, quick, ns)) {
       if (kind !== "closed" && isMorning(c, start, kind) && morningClosed(ahead, now.min)) {
         return NextResponse.json({ error: "朝の枠（6:30〜9:00）のご予約は、前日の22:00までです。別の時間をお選びください。", code: "taken" }, { status: 409 });
       }
@@ -70,16 +73,15 @@ export async function POST(req: Request) {
     const status = pay === "card" ? "pending" : "confirmed";
 
     // 同時に同じ枠が押された場合に備え、入れる直前にもう一度重なりを確かめる
-    const night = kind === "night";
     const inserted = await sql<{ id: string }>(
       `INSERT INTO bookings (id, date, start_min, end_min, course, visit, pay, base, discount, total, name, tel, mail, memo, answers, status, hold_until, token, source)
        SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, CASE WHEN $16 = 'pending' THEN now() + interval '35 minutes' ELSE NULL END, $18, $19
        WHERE NOT EXISTS (
          SELECT 1 FROM bookings WHERE date = $2 AND ${ACTIVE}
-         AND ($17 = 'true' OR ($3::int < end_min + 15 AND start_min < $4::int + 15))
+         AND (($17::int >= 0 AND start_min >= $17::int) OR ($3::int < end_min + 15 AND start_min < $4::int + 15))
        )
        RETURNING id`,
-      [id, date, start, end, c.id, visit, pay, p.base, p.off, p.total, name, tel || null, mail || null, memo || null, answers, status, night ? "true" : "false", token, source || null],
+      [id, date, start, end, c.id, visit, pay, p.base, p.off, p.total, name, tel || null, mail || null, memo || null, answers, status, nightGuard(kind, ns, start), token, source || null],
     );
     if (!inserted.length) {
       return NextResponse.json({ error: "この時間はご予約いただけなくなりました。別の時間をお選びください。", code: "taken" }, { status: 409 });

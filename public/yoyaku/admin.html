@@ -251,10 +251,10 @@ function render() {
     let c = "";
     for (let m = T0 + 60; m < T1; m += 60) c += `<div class="vc-line" style="top:${y(m)}px"></div>`;
     if (HRS[d.kind]) c += `<div class="vc-open${data.published && d.date > data.published ? " off" : ""}" style="top:${y(6 * 60 + 30)}px;height:${150 * PX}px"></div>`; // 朝の枠
-    if (HRS[d.kind]) { const [a, b] = HRS[d.kind]; c += `<div class="vc-open${data.published && d.date > data.published ? " off" : ""}" style="top:${y(a)}px;height:${(b - a) * PX}px"></div>`; }
+    if (HRS[d.kind]) { const [a, b] = d.kind === "night" && d.ns != null ? [d.ns, 22 * 60 + 40] : HRS[d.kind]; c += `<div class="vc-open${data.published && d.date > data.published ? " off" : ""}" style="top:${y(a)}px;height:${(b - a) * PX}px"></div>`; }
     // 開始時刻の刻みの線（朝・夜は10分、通しは15分）。1時間ごとの線と重なるところは引かない
     if (HRS[d.kind]) {
-      const ticks = [[6 * 60 + 30, 9 * 60, 10], d.kind === "full" ? [9 * 60, 22 * 60 + 40, 15] : [21 * 60 + 10, 22 * 60 + 40, 10]];
+      const ticks = [[6 * 60 + 30, 9 * 60, 10], d.kind === "full" ? [9 * 60, 22 * 60 + 40, 15] : [d.ns != null ? d.ns : 21 * 60 + 10, 22 * 60 + 40, 10]];
       for (const [a, b, st] of ticks) for (let m = a; m < b; m += st) if (m % 60) c += `<div class="vc-tick" style="top:${y(m)}px"></div>`;
     }
     for (const x of (data.blocks || []).filter(x => x.date === d.date))
@@ -298,11 +298,21 @@ function render() {
     `)}
     ${sec("days", "営業日", "タップで 休み → 通し → 夜", `
       <div class="cal">${cal}</div>
+      <div class="pub" style="margin-top:10px;">
+        <strong>夜の日の開始を早める</strong>
+        <div class="row">
+          <select id="nsd">${data.days.filter(d => d.kind === "night").map(d => `<option value="${d.date}">${fmt(d.date)}${d.ns != null ? `（${hm(d.ns)}〜）` : ""}</option>`).join("") || `<option value="">夜の日がありません</option>`}</select>
+          <select id="nsm">${Array.from({ length: (21 * 60 - 15 * 60) / 10 + 1 }, (_, i) => 15 * 60 + i * 10).map(m => `<option value="${m}" ${m === 19 * 60 ? "selected" : ""}>${hm(m)}</option>`).join("")}</select>
+          <span>から受付</span>
+          <button class="btn" id="nsset" type="button">設定</button><button class="btn ghost" id="nsclr" type="button">21:10に戻す</button>
+        </div>
+        <p class="legend" style="margin:0;">新橋を早く上がれた日など。設定した日は、その時刻から22:40まで受け付け、1日1組の制限もなくなります（当日も、通常どおり開始1時間前まで）。${data.days.filter(d => d.ns != null).map(d => `<br>・${fmt(d.date)}：${hm(d.ns)}から`).join("")}</p>
+      </div>
       <details style="margin:10px 0;"><summary class="legend" style="cursor:pointer;">まとめて入力する（シフトが出たとき）</summary>
         <p class="legend">「3 通し」「4 夜」「5 休み」のように、日付と種類を並べて貼り付けてください（改行・空白・読点で区切れます。「12/3 通し」の形も使えます）。</p>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><select id="bkm">${[0,1,2].map(i => { const d = new Date(Date.parse(data.today + "T00:00:00Z")); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + i); const v = d.toISOString().slice(0, 7); return `<option value="${v}"${i === 1 ? " selected" : ""}>${+v.slice(0, 4)}年${+v.slice(5)}月</option>`; }).join("")}</select></div>
         <textarea id="bkt" rows="5" style="width:100%;max-width:420px;margin-top:6px;" placeholder="1 通し、2 夜、3 休み …"></textarea>
-        <p><button class="btn" id="bks" type="button">内容を確認して登録</button></p>
+        <p><button class="btn" id="bulkgo" type="button">内容を確認して登録</button></p>
       </details>
       <p class="legend">通し＝6:30〜22:40（6:30〜9:00は朝の枠・前日22:00まで）　夜＝朝の枠（6:30〜9:00・前日22:00まで）＋夜の特別枠（21:10〜21:40開始の1日1組、22:40まで）。点線の枠は初期設定（水・木が通し）から変えた日です。予約が入っている日を休みにしても、その予約は消えません。</p>
     `)}
@@ -463,7 +473,14 @@ function render() {
     load();
   };
   const qf = document.getElementById("qoff"); if (qf) qf.onclick = () => setQuick(false);
-  const bks = document.getElementById("bks"); if (bks) bks.onclick = async () => {
+  const setNs = async min => {
+    const d = document.getElementById("nsd").value; if (!d) return;
+    try { await api("POST", { nightStart: { date: d, min } }); } catch (e) { alert(e.message); }
+    load();
+  };
+  const nss = document.getElementById("nsset"); if (nss) nss.onclick = () => setNs(+document.getElementById("nsm").value);
+  const nsc = document.getElementById("nsclr"); if (nsc) nsc.onclick = () => setNs(null);
+  const bulkgo = document.getElementById("bulkgo"); if (bulkgo) bulkgo.onclick = async () => {
     const ym = document.getElementById("bkm").value, txt = document.getElementById("bkt").value;
     const K = { "通し":"full", "夜":"night", "休み":"closed", "休":"closed" }, out = {};
     for (const m of txt.matchAll(/(?:(\d{1,2})\s*[\/月]\s*)?(\d{1,2})\s*日?\s*(?:[（(][^）)]*[）)])?\s*[:：]?\s*(通し|夜|休み|休)/g)) {

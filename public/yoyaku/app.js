@@ -47,7 +47,8 @@ const MORNING = { s:6*60+30, e:9*60, step:10, last:8*60+30 }; // 朝の枠（前
 const MORNING_CUTOFF = 22*60;
 // 今の日本時間（分）。開いたまま時間がたっても、朝の枠の締切を正しく判定するため毎回計算する
 const jstMinNow = () => { const d = new Date(Date.now() + 9*3600e3); return d.getUTCHours()*60 + d.getUTCMinutes(); };
-const hoursOf = k => k === "full" ? { s:9*60, e:22*60+40, step:15, last:22*60+40 } : { s:21*60+10, e:22*60+40, step:10, last:21*60+40 };
+const hoursOf = (k, ns) => k === "full" ? { s:9*60, e:22*60+40, step:15, last:22*60+40 } : ns != null ? { s:ns, e:22*60+40, step:10, last:22*60+40 } : { s:21*60+10, e:22*60+40, step:10, last:21*60+40 };
+const nsOf = s => (av && av.nights && av.nights[s] != null) ? av.nights[s] : null; // 夜の開始を早めた日
 
 function price(c, visit, pay, a) {
   const base = visit === "first" ? c.first : c.repeat;
@@ -60,7 +61,7 @@ function price(c, visit, pay, a) {
 
 function slots(s, c) {
   const a = ahead(s), k = kindOf(s); if (k === "closed" || a < 0 || a > HORIZON) return [];
-  const h = hoursOf(k), res = av.booked.filter(b => b.date === s && !(ui.mb && b.date === ui.mb.date && b.s === ui.mb.s && b.e === ui.mb.e));
+  const ns = nsOf(s), h = hoursOf(k, ns), res = av.booked.filter(b => b.date === s && !(ui.mb && b.date === ui.mb.date && b.s === ui.mb.s && b.e === ui.mb.e));
   const out = [];
   const add = (w, morning) => {
     for (let m = w.s; m + c.min <= w.e && m <= w.last; m += w.step) {
@@ -77,7 +78,7 @@ function slots(s, c) {
   };
   add(k === "full" ? { s: MORNING.s, e: h.e, step: MORNING.step, last: 8 * 60 + 50 } : MORNING, true); // 通しの日は9:00をまたいでよい
   if (c.morningOnly) return out; // 朝の特別プランは朝の枠だけ
-  if (!(k === "night" && res.some(b => !b.blk && b.s >= h.s))) add(h, false); // 夜の特別枠は1日1組
+  if (!(k === "night" && ns == null && res.some(b => !b.blk && b.s >= h.s))) add(h, false); // 夜の特別枠は1日1組（開始を早めた日を除く）
   return out;
 }
 function capacity(s, c) {
@@ -253,7 +254,7 @@ function render() {
       </div>`;
     if (ui.date) {
       const sl = slots(ui.date, c);
-      main += `${slots(ui.date, c).some(x => x.morning) ? `<div class="night"><strong>朝の枠</strong>${kindOf(ui.date) === "full" ? "6:30〜8:50に始まる枠です。" : "6:30〜9:00のあいだに終わる枠です。"}前日の22:00までのご予約で承ります（ご予約状況によっては、当日でも受付できる場合があります）。<br><small>22:00を過ぎてから翌朝の枠をご希望の場合は、<a href="mailto:fukusuke@itakimo.net">fukusuke@itakimo.net</a> までご連絡ください。原則としてお受けできませんが、対応できる場合は折り返しご連絡します。</small></div>` : ""}${kindOf(ui.date) === "night" ? `<div class="night"><strong>夜の特別枠</strong>21:10〜21:40のあいだで、10分単位で開始時間を選べます。1日1組だけの枠です。<br><small>日中は別のお店で施術をしていて、そのあと電車で向かいます。電車の運休や大きな遅れで、開始が遅れたり、キャンセルをお願いしたりすることがあります。当店都合でキャンセルをお願いした場合は、次回の施術を無料にします（くわしくは「ご予約の前に」）。</small></div>` : ""}
+      main += `${slots(ui.date, c).some(x => x.morning) ? `<div class="night"><strong>朝の枠</strong>${kindOf(ui.date) === "full" ? "6:30〜8:50に始まる枠です。" : "6:30〜9:00のあいだに終わる枠です。"}前日の22:00までのご予約で承ります（ご予約状況によっては、当日でも受付できる場合があります）。<br><small>22:00を過ぎてから翌朝の枠をご希望の場合は、<a href="mailto:fukusuke@itakimo.net">fukusuke@itakimo.net</a> までご連絡ください。原則としてお受けできませんが、対応できる場合は折り返しご連絡します。</small></div>` : ""}${kindOf(ui.date) === "night" ? `<div class="night"><strong>夜の特別枠</strong>${nsOf(ui.date) != null ? `この日は${Math.floor(nsOf(ui.date) / 60)}:${String(nsOf(ui.date) % 60).padStart(2, "0")}から受け付けています。` : "21:10〜21:40のあいだで、10分単位で開始時間を選べます。1日1組だけの枠です。"}<br><small>日中は別のお店で施術をしていて、そのあと電車で向かいます。電車の運休や大きな遅れで、開始が遅れたり、キャンセルをお願いしたりすることがあります。当店都合でキャンセルをお願いした場合は、次回の施術を無料にします（くわしくは「ご予約の前に」）。</small></div>` : ""}
         <h3>${fmt(ui.date)}の開始時間</h3>
         <div class="slots">${sl.map(x => `<button type="button" class="slot" data-t="${x.m}" ${x.taken?"disabled":""} aria-pressed="${ui.time===x.m}">${hm(x.m)}</button>`).join("")}</div>`;
       // 朝・夜だけの日は、日中・夕方を探している人のために次の通し営業の日を案内する

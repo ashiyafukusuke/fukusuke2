@@ -105,11 +105,11 @@ export async function GET(req: Request) {
     const now = jstNow();
     const to = addDays(now.date, HORIZON);
     const kindOf = await kindsFor(now.date, to);
-    const days: { date: string; kind: string; custom: boolean }[] = [];
+    const days: { date: string; kind: string; custom: boolean; ns: number | null }[] = [];
     for (let i = 0; i <= HORIZON; i++) {
       const d = addDays(now.date, i);
       const k = kindOf(d);
-      days.push({ date: d, kind: k, custom: k !== defaultKind(d) });
+      days.push({ date: d, kind: k, custom: k !== defaultKind(d), ns: kindOf.ns(d) });
     }
     const bookings = await sql(
       `SELECT id, created_at, date, start_min, end_min, course, visit, pay, total, name, tel, mail, memo, answers, status, paid_at, source, settled_at, paid_amount, paid_method
@@ -317,13 +317,21 @@ export async function POST(req: Request) {
       for (const x of list) {
         const d = x.date as string, k = String(x.kind);
         if (k === defaultKind(d)) await sql(`DELETE FROM open_days WHERE date = $1`, [d]);
-        else await sql(`INSERT INTO open_days (date, kind) VALUES ($1, $2) ON CONFLICT (date) DO UPDATE SET kind = EXCLUDED.kind`, [d, k]);
+        else await sql(`INSERT INTO open_days (date, kind) VALUES ($1, $2) ON CONFLICT (date) DO UPDATE SET kind = EXCLUDED.kind, night_start = NULL`, [d, k]);
       }
       return NextResponse.json({ ok: true, n: list.length });
     }
     if (typeof b.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(b.date) && ["full", "night", "closed"].includes(b.kind)) {
       if (b.kind === defaultKind(b.date)) await sql(`DELETE FROM open_days WHERE date = $1`, [b.date]);
-      else await sql(`INSERT INTO open_days (date, kind) VALUES ($1, $2) ON CONFLICT (date) DO UPDATE SET kind = EXCLUDED.kind`, [b.date, b.kind]);
+      else await sql(`INSERT INTO open_days (date, kind) VALUES ($1, $2) ON CONFLICT (date) DO UPDATE SET kind = EXCLUDED.kind, night_start = NULL`, [b.date, b.kind]);
+      return NextResponse.json({ ok: true });
+    }
+    if (b.nightStart && typeof b.nightStart.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(b.nightStart.date)) {
+      // 夜の日の開始時刻を早める（null で元の21:10に戻す）
+      const m = b.nightStart.min;
+      if (m !== null && !(Number.isInteger(m) && m >= 9 * 60 && m < 21 * 60 + 10 && m % 10 === 0)) return NextResponse.json({ error: "開始時刻は9:00〜21:00の10分刻みで選んでください。" }, { status: 400 });
+      const r = await sql(`UPDATE open_days SET night_start = $2 WHERE date = $1 AND kind = 'night' RETURNING date`, [b.nightStart.date, m]);
+      if (!r.length) return NextResponse.json({ error: "夜の日にだけ設定できます。" }, { status: 400 });
       return NextResponse.json({ ok: true });
     }
     if (typeof b.ntfy === "string") {
