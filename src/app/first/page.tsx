@@ -156,7 +156,7 @@ export default function FirstPage() {
               <dt style={{ fontWeight: 700 }}>それ以外の日</dt>
               <dd style={{ margin: 0 }}><span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: "22px" }}>6:30 – 9:00</span><span style={{ fontSize: "12px", color: "#5c5c5c", marginLeft: "12px" }}>朝の枠</span><br /><span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: "22px" }}>21:10 – 22:40</span><span style={{ fontSize: "12px", color: "#5c5c5c", marginLeft: "12px" }}>夜の特別枠（1日1組）</span></dd>
             </dl>
-            <p style={{ margin: "-8px 0 14px", fontSize: "12px", color: "#5c5c5c" }}>6:30–9:00の朝の枠は、前日22:00までのご予約です（通しの日も同じです）。22:00を過ぎてから翌朝の枠をご希望の場合は、<a href="mailto:fukusuke@itakimo.net" style={{ color: "#5c5c5c" }}>fukusuke@itakimo.net</a> までご連絡ください。原則としてお受けできませんが、対応できる場合は折り返しご連絡します。</p>
+            <p style={{ margin: "-8px 0 14px", fontSize: "12px", color: "#5c5c5c" }}>6:30–9:00の朝の枠は、前日22:00までのご予約です（通しの日も同じです）。22:00を過ぎてから翌朝の枠をご希望の場合は、<a href="mailto:fukusuke@itakimo.net" style={{ color: "#5c5c5c" }}>fukusuke@itakimo.net</a> までご連絡ください。対応できる場合は折り返しご連絡します。</p>
             <div style={{ margin: "0 0 24px", borderBottom: "1px solid #ebe9e4" }}>
               <div style={{ padding: "14px 0", borderTop: "1px solid #ebe9e4" }}>
                 <p style={{ margin: "0 0 4px", fontSize: "14px", fontWeight: 700 }}>朝の枠　6:30–9:00</p>
