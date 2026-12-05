@@ -333,15 +333,15 @@ function render() {
   document.querySelectorAll("[data-jump]").forEach(b => b.onclick = () => {
     const d = b.dataset.jump, t = D(today()), j = D(d);
     ui.mo = (j.getUTCFullYear()-t.getUTCFullYear())*12 + j.getUTCMonth()-t.getUTCMonth();
-    trk("yk_4_jump_full"); ui.date = d; ui.time = null; render();
+    ui.date = d; ui.time = null; trk("yk_4_jump_full", slotParams()); render();
     const slot = document.querySelector("[data-t]");
     if (slot) scrollTo({ top: slot.getBoundingClientRect().top + scrollY - innerHeight + 200, behavior: "smooth" });
   });
   document.querySelectorAll("[data-d]").forEach(b => b.onclick = () => {
-    ui.date = b.dataset.d;
-    // 日付の種類も別イベントで記録（通し営業の日か、朝・夜だけの日か）
-    if (ui.mode !== "manage") { trk("yk_4_date", slotParams(), "yk_4_date:" + ui.date); trk(kindOf(ui.date) === "full" ? "yk_4_day_full" : "yk_4_day_night"); }
-    ui.time = null; render();
+    ui.date = b.dataset.d; ui.time = null;
+    // 日付の種類も別イベントで記録（通し営業の日か、朝・夜だけの日か）。前に選んだ時間が残らないよう、時間を消してから送る
+    if (ui.mode !== "manage") { trk("yk_4_date", slotParams(), "yk_4_date:" + ui.date); trk(kindOf(ui.date) === "full" ? "yk_4_day_full" : "yk_4_day_night", slotParams()); }
+    render();
     // 日付を選んだあと、開始時間のボタンが画面に入るところまでスクロールする（カレンダーの下に隠れて見えないため）
     const slot = document.querySelector("[data-t]");
     if (slot) {
@@ -410,7 +410,7 @@ async function submit(c) {
     const j = await res.json().catch(() => ({}));
     if (j.checkoutUrl) { await sent; location.href = j.checkoutUrl; return; }
     ui.busy = false;
-    if (j.ok && j.booking) { ui.done = j.booking; ui.step = 4; try { window.gtag && gtag("event", "yoyaku_complete", { pay: ui.pay, course: ui.cid, value: j.booking.total, currency: "JPY", yoyaku_source: SOURCE, transport_type: "beacon" }); } catch {} render(); scrollTo(0,0); return; }
+    if (j.ok && j.booking) { ui.done = j.booking; ui.step = 4; try { window.gtag && gtag("event", "yoyaku_complete", Object.assign(slotParams(), { pay: ui.pay, value: j.booking.total, currency: "JPY", yoyaku_source: SOURCE, transport_type: "beacon" })); } catch {} render(); scrollTo(0,0); return; }
     if (j.code === "price") { await load(); ui.step = 3; ui.info = j.error; render(); scrollTo(0,0); return; }
     if (j.code === "taken") { await load(); ui.time = null; ui.step = 2; ui.info = j.error; render(); scrollTo(0,0); return; }
     ui.err = j.error || "ご予約を受け付けられませんでした。時間をおいてもう一度お試しください。"; render();
@@ -560,7 +560,7 @@ async function load() {
         if (j.ok) {
           let seen = false; const k = "yk_done_" + paid;
           try { seen = sessionStorage.getItem(k) === "1"; sessionStorage.setItem(k, "1"); } catch {}
-          if (!seen) { try { window.gtag && gtag("event", "yoyaku_complete", { pay: "card", course: j.booking.end - j.booking.start === 90 ? "c90" : j.booking.end - j.booking.start === 40 ? "c40" : "c60", value: j.booking.total, currency: "JPY", yoyaku_source: SOURCE }); } catch {} }
+          if (!seen) { try { if (!window.gtag) throw 0; const bd = j.booking.date ? String(j.booking.date).slice(0, 10) : null; const cp = { pay: "card", course: j.booking.end - j.booking.start === 90 ? "c90" : j.booking.end - j.booking.start === 40 ? "c40" : "c60", value: j.booking.total, currency: "JPY", yoyaku_source: SOURCE }; if (bd) { cp.yk_date = bd; cp.yk_ahead = ahead(bd); } if (Number.isFinite(j.booking.start)) cp.yk_time = hmStr(j.booking.start); gtag("event", "yoyaku_complete", cp); } catch {} }
         }
       }
       else ui.info = j.error || "お支払いの確認ができませんでした。";
