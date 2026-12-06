@@ -17,11 +17,27 @@ const jsonLd = {
     addressLocality: "西東京市",
     streetAddress: "ひばりが丘3丁目2−51 HIBARIDO 2F R-09",
   },
+  description: "西東京市ひばりが丘（ひばりヶ丘駅・田無駅からバス）の足つぼ専門店。台湾式をベースに、足裏から膝裏まで深く、ゆっくり揉む完全予約制の一人店。強さはいつでも調整できます。初めての方は左足トライアル（60分・90分）で、合わなければお代は頂きません。営業日は施術者のシフトに合わせて変わります。休業日は営業カレンダー（https://www.itakimo.net/first#access）でご確認ください。",
   areaServed: ["西東京市", "東久留米市"],
-  priceRange: "¥5,000–¥9,000",
+  priceRange: "¥4,000–¥9,000",
+  currenciesAccepted: "JPY",
+  paymentAccepted: "現金, クレジットカード, 電子マネー, QRコード決済（PayPayなど）",
   sameAs: [
     "https://www.instagram.com/fukusuke.ashiya/",
+    "https://www.ekiten.jp/shop_74426717/",
+    "https://line.me/R/ti/p/@771rbwog",
   ],
+  hasOfferCatalog: {
+    "@type": "OfferCatalog",
+    name: "コースと料金（税込）",
+    itemListElement: [
+      { "@type": "Offer", name: "60分（初めての方）", price: 6500, priceCurrency: "JPY" },
+      { "@type": "Offer", name: "60分（2回目以降）", price: 5500, priceCurrency: "JPY" },
+      { "@type": "Offer", name: "90分（初めての方）", price: 9000, priceCurrency: "JPY" },
+      { "@type": "Offer", name: "90分（2回目以降）", price: 8000, priceCurrency: "JPY" },
+      { "@type": "Offer", name: "朝の特別プラン 40分（9:00までに終わる朝の枠のみ）", price: 4000, priceCurrency: "JPY" },
+    ],
+  },
   openingHoursSpecification: [
     {
       "@type": "OpeningHoursSpecification",
