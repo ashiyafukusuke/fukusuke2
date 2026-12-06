@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { ensureTables, sql } from "@/lib/yoyaku";
 import { notifyFeedback } from "@/lib/notify";
 
@@ -47,6 +48,9 @@ export async function POST(req: Request) {
       [bk.id, body, label || null, publishOk],
     );
     if (!before[0] || before[0].body !== body) await notifyFeedback(bk.date, body, label, publishOk);
+    // 書き直し・掲載取りやめでサイトから外れた場合に、すぐ反映する
+    revalidateTag("site-voices");
+    revalidatePath("/");
     return NextResponse.json({ ok: true });
   } catch (e) {
     console.error(e);

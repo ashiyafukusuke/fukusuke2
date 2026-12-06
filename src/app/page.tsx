@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { SiteNav, FooterNav } from "@/components/site/SiteNav";
 import { news, formatDate } from "@/data/news";
-import { ensureTables, sql } from "@/lib/yoyaku";
+import { unstable_cache } from "next/cache";
+import { sql } from "@/lib/yoyaku";
 
-// お客様から直接いただいた感想（掲載の許可をいただき、店主が確認したものだけ）。10分ごとに読み直す
-export const revalidate = 600;
-async function siteVoices(): Promise<{ id: string; date: string; text: string; label: string }[]> {
+// お客様から直接いただいた感想（掲載の許可をいただき、店主が確認したものだけ）。
+// ページは作り置きにして、管理画面で載せる／外すを押したとき（と1時間ごと）に作り直す
+export const revalidate = 3600;
+const siteVoices = unstable_cache(loadVoices, ["site-voices"], { revalidate: 3600, tags: ["site-voices"] });
+async function loadVoices(): Promise<{ id: string; date: string; text: string; label: string }[]> {
   try {
-    await ensureTables();
     const rows = await sql<{ booking_id: string; d: string; body: string; label: string | null }>(
       `SELECT booking_id, to_char(updated_at AT TIME ZONE 'Asia/Tokyo', 'YYYY-MM-DD') AS d, body, label FROM feedback WHERE published AND publish_ok ORDER BY updated_at DESC LIMIT 30`,
     );

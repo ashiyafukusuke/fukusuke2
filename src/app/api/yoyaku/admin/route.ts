@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath, revalidateTag } from "next/cache";
 import crypto from "node:crypto";
 import { getSetting, notifyChange, notifyConfirmed, push, setSetting } from "@/lib/notify";
 import { ACTIVE, COURSES, REBOOKED, addDays, daysBetween, price, defaultKind, ensureTables, fmtDate, hm, HORIZON, jstNow, kindsFor, QUICK_KEY, quickActive, sql, stripe, visitSummary } from "@/lib/yoyaku";
@@ -402,6 +403,8 @@ export async function POST(req: Request) {
       const on = b.on === true;
       const r = await sql(`UPDATE feedback SET published = $2 WHERE booking_id = $1 AND (publish_ok OR NOT $2) RETURNING booking_id`, [b.fbPublish, on]);
       if (!r.length) return NextResponse.json({ error: "この感想は、お客様が掲載を選んでいないため載せられません。" }, { status: 400 });
+      revalidateTag("site-voices");
+      revalidatePath("/");
       return NextResponse.json({ ok: true });
     }
     if (Number.isInteger(b.unblock)) {
