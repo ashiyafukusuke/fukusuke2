@@ -227,6 +227,18 @@ export function ensureTables() {
       )`);
       // 店主がお客様ごとに残すメモ（電話番号ごと）。お客様には見えない
       await sql(`CREATE TABLE IF NOT EXISTS customer_notes (tel text PRIMARY KEY, note text NOT NULL, updated_at timestamptz NOT NULL DEFAULT now())`);
+      // お客様の感想（お礼メールの専用リンクから。名前を出さずに書ける。掲載はお客様の許可＋店主の確認のあと）
+      await sql(`ALTER TABLE bookings ADD COLUMN IF NOT EXISTS fb_token text`);
+      await sql(`CREATE UNIQUE INDEX IF NOT EXISTS bookings_fb_token ON bookings (fb_token)`);
+      await sql(`CREATE TABLE IF NOT EXISTS feedback (
+        booking_id text PRIMARY KEY,
+        created_at timestamptz NOT NULL DEFAULT now(),
+        updated_at timestamptz NOT NULL DEFAULT now(),
+        body text NOT NULL,
+        label text,
+        publish_ok boolean NOT NULL DEFAULT false,
+        published boolean NOT NULL DEFAULT false
+      )`);
       await sql(`CREATE TABLE IF NOT EXISTS blocked (
         id serial PRIMARY KEY,
         tel text,

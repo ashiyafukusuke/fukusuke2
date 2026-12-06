@@ -146,7 +146,12 @@ export async function GET(req: Request) {
         b.hist = h;
       }
     }
-    return NextResponse.json({ today: now.date, days, bookings, ntfy, published, quick, blocked, blocks });
+    // お客様の感想（新しい順）
+    const feedback = await sql(
+      `SELECT f.booking_id, f.created_at, f.updated_at, f.body, f.label, f.publish_ok, f.published, b.date
+       FROM feedback f JOIN bookings b ON b.id = f.booking_id ORDER BY f.updated_at DESC LIMIT 100`,
+    );
+    return NextResponse.json({ today: now.date, days, bookings, ntfy, published, quick, blocked, blocks, feedback });
   } catch (e) {
     console.error(e);
     return NextResponse.json({ error: "読み込めませんでした。" }, { status: 500 });
@@ -390,6 +395,13 @@ export async function POST(req: Request) {
     }
     if (Number.isInteger(b.delBlock)) {
       await sql(`DELETE FROM time_blocks WHERE id = $1`, [b.delBlock]);
+      return NextResponse.json({ ok: true });
+    }
+    // 感想をサイトに載せる／外す（お客様が「載せてもいい」を選んだものだけ載せられる）
+    if (typeof b.fbPublish === "string" && /^[A-Za-z0-9_-]{6,30}$/.test(b.fbPublish)) {
+      const on = b.on === true;
+      const r = await sql(`UPDATE feedback SET published = $2 WHERE booking_id = $1 AND (publish_ok OR NOT $2) RETURNING booking_id`, [b.fbPublish, on]);
+      if (!r.length) return NextResponse.json({ error: "この感想は、お客様が掲載を選んでいないため載せられません。" }, { status: 400 });
       return NextResponse.json({ ok: true });
     }
     if (Number.isInteger(b.unblock)) {

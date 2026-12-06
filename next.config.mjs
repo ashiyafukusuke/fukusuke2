@@ -23,6 +23,7 @@ const nextConfig = {
     return [
       { source: "/yoyaku", destination: "/yoyaku/index.html" },
       { source: "/yoyaku/admin", destination: "/yoyaku/admin.html" },
+      { source: "/kansou", destination: "/kansou/index.html" },
     ];
   },
   // 旧サイト（WordPress時代）のURLに来た人を、今のページへ案内する

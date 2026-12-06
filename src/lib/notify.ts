@@ -1,4 +1,5 @@
 // 予約が確定したときの連絡：お客様への確認メール・店主へのメール・店主のスマホ通知（ntfy）
+import { randomBytes } from "node:crypto";
 import { fmtDate, hm, kindsFor, manageUrl, MAX_CHANGES, site, sql, visitSummary } from "@/lib/yoyaku";
 
 const OWNER = "fukusuke@itakimo.net";
@@ -246,6 +247,8 @@ export async function notifyChange(id: string, origin: string, kind: "change" | 
 
 // Google クチコミを書けるページ（Googleビジネスプロフィールの「クチコミを依頼」のリンクに差し替え可）
 const REVIEW_URL = "https://g.page/r/CaoAg3nozhsxEAE/review";
+// 名前を出さずに感想を書けるページ（イタキモのサイト内）
+const FEEDBACK_URL = "https://www.itakimo.net/kansou";
 
 // 初めてご来店いただいた方へ、翌日に一度だけ送るお礼のメール
 export async function sendThanks(id: string) {
@@ -253,6 +256,14 @@ export async function sendThanks(id: string) {
     const rows = await sql<Row>(`SELECT * FROM bookings WHERE id = $1 AND status = 'confirmed'`, [id]);
     const r = rows[0];
     if (!r || !r.mail) return;
+    // 名前を出さずに感想を書ける専用リンク（予約ごとに1つ）
+    let fb = r.fb_token;
+    if (!fb) {
+      fb = randomBytes(18).toString("base64url");
+      await sql(`UPDATE bookings SET fb_token = $2 WHERE id = $1 AND fb_token IS NULL`, [id, fb]);
+      const again = await sql<{ fb_token: string | null }>(`SELECT fb_token FROM bookings WHERE id = $1`, [id]);
+      fb = again[0]?.fb_token || fb;
+    }
     const text = [
       `${r.name} 様`,
       ``,
@@ -265,6 +276,8 @@ export async function sendThanks(id: string) {
       `ひとつだけ、ご案内させてください。`,
       `よろしければ、昨日の施術の感想をGoogleのクチコミに残していただけると嬉しいです。良かったところも、合わなかったところも、そのまま書いていただいてかまいません。`,
       REVIEW_URL,
+      `お名前を出さずに書きたい方は、こちらからどうぞ。サイトに載せるかどうかも選べます。`,
+      `${FEEDBACK_URL}?t=${fb}`,
       ``,
       `1日たったからこそ分かる感覚も、イタキモが気になっている方にとって、知りたいことだと思います。`,
       `また、いただいた感想は私の励みになるとともに、技術をさらに上げるための貴重なフィードバックになります。`,
@@ -280,5 +293,28 @@ export async function sendThanks(id: string) {
     await withTimeout(sendMail(r.mail, `【イタキモ】昨日はありがとうございました`, text));
   } catch (e) {
     console.error("thanks error", e);
+  }
+}
+
+// 感想が届いたときの店主への連絡（スマホ通知は中身を載せない。メールには本文を載せる）
+export async function notifyFeedback(date: string, body: string, label: string, publishOk: boolean) {
+  try {
+    const topic = await getSetting("ntfy_topic");
+    const tasks: Promise<unknown>[] = [
+      sendMail(OWNER_TO, `【イタキモ】お客様から感想が届きました`, [
+        `${fmtDate(date)}にご来店のお客様から、感想が届きました。`,
+        ``,
+        `掲載：${publishOk ? "掲載してよい" : "店主だけが読む"}`,
+        `お名前の表示：${label || "（なし）"}`,
+        ``,
+        body,
+        ``,
+        `管理画面で確認：https://www.itakimo.net/yoyaku/admin`,
+      ].join("\n")),
+    ];
+    if (topic) tasks.push(push(topic, "イタキモ 感想が届きました", `${fmtDate(date)}にご来店のお客様`, "https://www.itakimo.net/yoyaku/admin"));
+    await withTimeout(Promise.allSettled(tasks));
+  } catch (e) {
+    console.error("notifyFeedback error", e);
   }
 }

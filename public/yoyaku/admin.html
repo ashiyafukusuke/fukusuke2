@@ -327,6 +327,14 @@ function render() {
       </div>
     `)}
     ${salesSection()}
+    ${sec("voice", "お客様の感想", `${(data.feedback || []).length}件`, `
+      ${(data.feedback || []).length ? data.feedback.map(f => `<div style="border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin-bottom:8px;">
+        <p style="margin:0 0 4px;font-size:13px;color:var(--muted);">${esc(fmt(f.date))}ご来店　${f.publish_ok ? `掲載OK（表示名：${esc(f.label || "お客様")}）` : "店主だけが読む"}${f.published ? `　<strong style="color:var(--brand);">サイトに掲載中</strong>` : ""}</p>
+        <p style="margin:0 0 8px;white-space:pre-wrap;">${esc(f.body)}</p>
+        ${f.publish_ok ? (f.published ? `<button class="btn ghost" data-fbpub="${esc(f.booking_id)}" data-on="0" type="button">サイトから外す</button>` : `<button class="btn" data-fbpub="${esc(f.booking_id)}" data-on="1" type="button">サイトに載せる</button>`) : ""}
+      </div>`).join("") : `<p class="legend">まだありません。</p>`}
+      <p class="legend">初めてのお客様へのお礼メールに、名前を出さずに感想を送れるリンク（itakimo.net/kansou）を載せています。サイトに載るのは、お客様が「載せてもいい」を選び、ここで「サイトに載せる」を押したものだけです。お客様が書き直すと、いったんサイトから外れます。</p>
+    `)}
     ${sec("deny", "お断りしている連絡先", `${(data.blocked || []).length}件`, `
       ${(data.blocked || []).length ? data.blocked.map(x => `<div class="bk" style="border:1px solid var(--line);border-radius:6px;margin-bottom:6px;"><span class="t" style="font-size:13px;">${esc((x.created_at || "").slice(0,10))}</span><span>${esc(x.name || "")}　${esc(x.tel || "")} ${esc(x.mail || "")}</span><span></span><span><button class="btn ghost" data-unblock="${x.id}">解除</button></span></div>`).join("") : `<p class="legend">ありません。</p>`}
       <p class="legend">ここにある電話番号・メールアドレスでは、新しい予約を受け付けません（お客様には「お問い合わせフォームからご連絡ください」と表示）。</p>
@@ -517,6 +525,10 @@ function render() {
   };
   document.querySelectorAll("[data-delblock]").forEach(b => b.onclick = async () => {
     try { await api("POST", { delBlock: Number(b.dataset.delblock) }); } catch (e) { alert(e.message); }
+    load();
+  });
+  document.querySelectorAll("[data-fbpub]").forEach(b => b.onclick = async () => {
+    try { await api("POST", { fbPublish: b.dataset.fbpub, on: b.dataset.on === "1" }); } catch (e) { alert(e.message); }
     load();
   });
   document.querySelectorAll("[data-unblock]").forEach(b => b.onclick = async () => {

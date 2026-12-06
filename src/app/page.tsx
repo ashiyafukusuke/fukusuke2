@@ -1,6 +1,25 @@
 import Link from "next/link";
 import { SiteNav, FooterNav } from "@/components/site/SiteNav";
 import { news, formatDate } from "@/data/news";
+import { ensureTables, sql } from "@/lib/yoyaku";
+
+// お客様から直接いただいた感想（掲載の許可をいただき、店主が確認したものだけ）。10分ごとに読み直す
+export const revalidate = 600;
+async function siteVoices(): Promise<{ id: string; date: string; text: string; label: string }[]> {
+  try {
+    await ensureTables();
+    const rows = await sql<{ booking_id: string; d: string; body: string; label: string | null }>(
+      `SELECT booking_id, to_char(updated_at AT TIME ZONE 'Asia/Tokyo', 'YYYY-MM-DD') AS d, body, label FROM feedback WHERE published AND publish_ok ORDER BY updated_at DESC LIMIT 30`,
+    );
+    return rows.map((r) => {
+      const [y, m, d] = r.d.split("-").map(Number);
+      return { id: r.booking_id, date: `${y}年${m}月${d}日`, text: r.body, label: r.label || "お客様" };
+    });
+  } catch (e) {
+    console.error("voices error", e);
+    return [];
+  }
+}
 
 const jsonLd = {
   "@context": "https://schema.org",
@@ -71,7 +90,8 @@ const storesReviews: { date: string; text: string }[] = [
   { date: "2026年6月18日", text: "初めての足ツボでしたが気持ちよかったです。\n右足の途中から寝ました。" },
 ];
 
-export default function Home() {
+export default async function Home() {
+  const voices = await siteVoices();
   return (
     <div style={{ background: "#fefdfa", color: "#1a1a1a", fontFamily: "'Noto Sans JP', system-ui, sans-serif", fontSize: "15px", lineHeight: "1.85", letterSpacing: "0.04em" }}>
       <script
@@ -162,6 +182,7 @@ export default function Home() {
               <span style={{ fontFamily: "'Shippori Mincho', serif", fontWeight: 500, fontSize: "clamp(22px, 2.6vw, 26px)", letterSpacing: "0.1em", color: "#1a1a1a" }}>足をお任せいただいた方の声</span>
               <span style={{ fontSize: "12px", color: "#5c5c5c" }}>Googleクチコミ <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: "20px", color: "#1a1a1a" }}>5.0</span>（5件）</span>
               <span style={{ fontSize: "12px", color: "#5c5c5c" }}>STORESレビュー <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: "20px", color: "#1a1a1a" }}>8</span>件</span>
+              {voices.length > 0 && <span style={{ fontSize: "12px", color: "#5c5c5c" }}>直接いただいた感想 <span style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: "20px", color: "#1a1a1a" }}>{voices.length}</span>件</span>}
             </span>
             <span className="tog" style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", color: "#1a1a1a" }}>
               <span className="tog-o">開く</span><span className="tog-c">閉じる</span>
@@ -169,8 +190,14 @@ export default function Home() {
             </span>
           </summary>
           <div style={{ padding: "4px 0 32px" }}>
-            <p style={{ margin: "0 0 24px", fontSize: "12px", color: "#5c5c5c", lineHeight: 1.9 }}>初めてご来店いただいた方には、翌日のお礼メールにて、感想を残せる場所を一度だけご案内しています。<br />営業のようなお願いはしていませんので、書かなくてもまったく問題ありません。ただ、時間やタイミングの都合で頻繁には通えなくても、「応援してもいいな」と思っていただけたとき、感想を残していただけると嬉しいです。</p>
+            <p style={{ margin: "0 0 24px", fontSize: "12px", color: "#5c5c5c", lineHeight: 1.9 }}>初めてご来店いただいた方には、翌日のお礼メールで、感想を残せる場所を一度だけご案内しています。Googleのクチコミのほか、お名前を出さずに送れる感想のページもあります。<br />良かったところも、合わなかったところも、そのまま書いていただいてかまいません。書かなくても、もちろん何も変わりません。</p>
             <div className="voices-grid">
+              {voices.map((r) => (
+                <figure key={r.id} style={{ margin: 0, paddingTop: "16px", borderTop: "1px solid #ebe9e4" }}>
+                  <blockquote style={{ margin: "0 0 10px", fontSize: "14px", lineHeight: 1.95, whiteSpace: "pre-line" }}>{r.text}</blockquote>
+                  <figcaption style={{ fontSize: "11px", color: "#5c5c5c" }}>{r.label}（{r.date}）</figcaption>
+                </figure>
+              ))}
               {storesReviews.map((r) => (
                 <figure key={r.date} style={{ margin: 0, paddingTop: "16px", borderTop: "1px solid #ebe9e4" }}>
                   <blockquote style={{ margin: "0 0 10px", fontSize: "14px", lineHeight: 1.95, whiteSpace: "pre-line" }}>{r.text}</blockquote>
