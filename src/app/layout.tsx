@@ -93,7 +93,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 var href = a.getAttribute('href') || '';
                 var name = null;
                 if ((href === '/yoyaku' || href.indexOf('/yoyaku?') === 0) || (href.indexOf('stores.jp/reserve') !== -1 && href.indexOf('/contact') === -1 && href.indexOf('/reviews') === -1)) name = 'reserve_click';
-                else if (href.indexOf('mailto:') === 0 || href.indexOf('/contact') !== -1 || href.indexOf('instagram.com') !== -1) name = 'contact_click';
+                else if (href.indexOf('mailto:') === 0 || href.indexOf('/contact') !== -1) name = 'contact_click';
+                else if (href.indexOf('instagram.com') !== -1) name = 'instagram_click';
+                else if (href.indexOf('line.me') !== -1 || href.indexOf('lin.ee') !== -1) name = 'line_click';
                 if (!name) return;
                 var area = a.closest('header') ? 'header' : a.closest('footer') ? 'footer' : (a.closest('section[id]') ? a.closest('section[id]').id : (a.closest('section') ? 'section' : 'other'));
                 window.gtag('event', name, {
