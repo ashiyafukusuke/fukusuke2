@@ -81,6 +81,28 @@ function slots(s, c) {
   if (!(k === "night" && ns == null && res.some(b => !b.blk && b.s >= h.s))) add(h, false); // 夜の特別枠は1日1組（開始を早めた日を除く）
   return out;
 }
+// 空いている開始時間を「9:00〜13:00」のような帯にまとめる（朝の枠だけの帯には「朝」を付ける）
+function ranges(s, c) {
+  const out = [];
+  for (const x of slots(s, c).filter(x => !x.taken)) {
+    const r = out[out.length - 1];
+    if (r && x.m - r.e <= 15) { r.e = x.m; r.morning = r.morning && x.morning; } else out.push({ s: x.m, e: x.m, morning: x.morning });
+  }
+  return out;
+}
+// 日付を押す前に、近い日の空き時間を一覧で見せる
+function nearHtml(c) {
+  const rows = [];
+  for (let i = 0; i <= HORIZON && rows.length < 7; i++) {
+    const s = addD(today(), i), rs = ranges(s, c); if (!rs.length) continue;
+    const night = kindOf(s) === "night";
+    const txt = rs.map(r => (r.morning ? "朝 " : night ? "夜 " : "") + (r.s === r.e ? hm(r.s) : `${hm(r.s)}〜${hm(r.e)}`)).join("<br>");
+    const p = price(c, ui.visit, ui.pay, ahead(s));
+    rows.push(`<button type="button" class="near-row" data-d="${s}" data-near="1" aria-pressed="${ui.date === s}"><span class="nr-d">${fmt(s)}${i === 0 ? "<em>今日</em>" : ""}</span><span class="nr-t">${txt}</span>${p.eb ? `<span class="nr-e">−${p.eb.toLocaleString()}円</span>` : ""}</button>`);
+  }
+  if (!rows.length) return "";
+  return `<div class="near"><h3>直近の空き</h3><p>開始できる時間です。押すと、その日の開始時間を選べます。</p>${rows.join("")}</div>`;
+}
 function capacity(s, c) {
   let n = 0, next = -1; for (const x of slots(s, c).filter(x => !x.taken)) if (x.m >= next) { n++; next = x.m + c.min + GAP; } return n;
 }
@@ -247,6 +269,7 @@ function render() {
     }
     main += `<h2>${ui.mstep === "cal" ? "新しい日時を選ぶ" : "日時を選ぶ"}</h2>
       <p class="lead">当日のご予約は、開始1時間前まで受け付けています。ご予約状況によっては、開始10分前まで受付できる場合があります。日付の下の数字が早割の金額です。</p>
+      ${ui.mode === "manage" ? "" : nearHtml(c)}
       <div class="cal">
         <div class="cal-head"><button type="button" id="pm" ${ui.mo<=0?"disabled":""}>前の月</button><strong>${y}年${mo+1}月</strong><button type="button" id="nm" ${ui.mo>=maxMo?"disabled":""}>次の月</button></div>
         <div class="grid">${cells}</div>
@@ -339,6 +362,8 @@ function render() {
   });
   document.querySelectorAll("[data-d]").forEach(b => b.onclick = () => {
     ui.date = b.dataset.d; ui.time = null;
+    { const t = D(today()), j = D(ui.date); ui.mo = (j.getUTCFullYear()-t.getUTCFullYear())*12 + j.getUTCMonth()-t.getUTCMonth(); } // 一覧から選んだときもカレンダーをその月に合わせる
+    if (b.dataset.near && ui.mode !== "manage") trk("yk_4_near", slotParams(), "yk_4_near:" + ui.date);
     // 日付の種類も別イベントで記録（通し営業の日か、朝・夜だけの日か）。前に選んだ時間が残らないよう、時間を消してから送る
     if (ui.mode !== "manage") { trk("yk_4_date", slotParams(), "yk_4_date:" + ui.date); trk(kindOf(ui.date) === "full" ? "yk_4_day_full" : "yk_4_day_night", slotParams()); }
     render();
