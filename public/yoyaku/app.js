@@ -81,27 +81,25 @@ function slots(s, c) {
   if (!(k === "night" && ns == null && res.some(b => !b.blk && b.s >= h.s))) add(h, false); // 夜の特別枠は1日1組（開始を早めた日を除く）
   return out;
 }
-// 空いている開始時間を「9:00〜13:00」のような帯にまとめる（朝の枠だけの帯には「朝」を付ける）
-function ranges(s, c) {
-  const out = [];
-  for (const x of slots(s, c).filter(x => !x.taken)) {
-    const r = out[out.length - 1];
-    if (r && x.m - r.e <= 15) { r.e = x.m; r.morning = r.morning && x.morning; } else out.push({ s: x.m, e: x.m, morning: x.morning });
-  }
-  return out;
+// その日の営業時間（終わりの時間まで）。予約が入っている時間は、日付を押したあとの開始時間で選べなくなる
+function hoursText(s, c) {
+  const k = kindOf(s), morning = `朝 ${hm(MORNING.s)}〜${hm(MORNING.e)}`;
+  if (c.morningOnly) return morning;
+  if (k === "full") return `${hm(MORNING.s)}〜${hm(hoursOf(k).e)}`;
+  const h = hoursOf(k, nsOf(s));
+  return `${morning}<br>夜 ${hm(h.s)}〜${hm(h.e)}`;
 }
-// 日付を押す前に、近い日の空き時間を一覧で見せる
+// 日付を押す前に、近い営業日の営業時間を一覧で見せる（空きのない日は出さない）
 function nearHtml(c) {
   const rows = [];
   for (let i = 0; i <= HORIZON && rows.length < 7; i++) {
-    const s = addD(today(), i), rs = ranges(s, c); if (!rs.length) continue;
-    const night = kindOf(s) === "night";
-    const txt = rs.map(r => (r.morning ? "朝 " : night ? "夜 " : "") + (r.s === r.e ? hm(r.s) : `${hm(r.s)}〜${hm(r.e)}`)).join("<br>");
+    const s = addD(today(), i); if (!slots(s, c).some(x => !x.taken)) continue;
+    const txt = hoursText(s, c);
     const p = price(c, ui.visit, ui.pay, ahead(s));
     rows.push(`<button type="button" class="near-row" data-d="${s}" data-near="1" aria-pressed="${ui.date === s}"><span class="nr-d">${fmt(s)}${i === 0 ? "<em>今日</em>" : ""}</span><span class="nr-t">${txt}</span>${p.eb ? `<span class="nr-e">−${p.eb.toLocaleString()}円</span>` : ""}</button>`);
   }
   if (!rows.length) return "";
-  return `<div class="near"><h3>直近の空き</h3><p>開始できる時間です。押すと、その日の開始時間を選べます。</p>${rows.join("")}</div>`;
+  return `<div class="near"><h3>直近の営業時間</h3><p>押すと、その日の開始時間を選べます。ご予約が入っている時間は選べません。</p>${rows.join("")}</div>`;
 }
 function capacity(s, c) {
   let n = 0, next = -1; for (const x of slots(s, c).filter(x => !x.taken)) if (x.m >= next) { n++; next = x.m + c.min + GAP; } return n;
