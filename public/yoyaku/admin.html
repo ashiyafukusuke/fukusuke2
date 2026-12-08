@@ -277,7 +277,7 @@ function render() {
     <div class="secbar"><button class="btn ghost" id="secall" type="button">すべて畳む</button></div>
     ${sec("cal", "予約カレンダー", data.quick ? "今日は直前受付中" : "", `
       <div class="quick${data.quick ? " on" : ""}">${data.quick
-        ? `<strong>今日は直前受付中（開始10分前まで）</strong><button class="btn ghost" id="qoff" type="button">1時間前に戻す</button>`
+        ? `<strong>今日は直前受付中（開始10分前まで）</strong><button class="btn" id="qoff" type="button">直前受付を解除する</button>`
         : `<span>今日の受付：開始1時間前まで</span><button class="btn" id="qon" type="button">今日だけ直前受付にする</button>`}
         <button class="btn ghost" id="closeday" type="button">今日の営業を終了</button>
         <small>直前受付は、今日の予約が入るか、今日の営業（22:40）が終わると、自動で1時間前に戻ります。「今日の営業を終了」は、いまから22:40までの空いている時間をまとめてブロックします（予約は消えません。ブロックはカレンダーから外せます）。</small></div>
