@@ -76,7 +76,9 @@ select { font:inherit; font-size:15px; padding:8px; border:1px solid var(--line)
 .vc-ev.gap { background:repeating-linear-gradient(135deg,#f3eae5 0 4px,#fff 4px 8px); cursor:default; padding:0; }
 .vc-ev b { display:block; font-size:12px; }
 .vc-past { position:absolute; left:0; right:0; top:0; background:rgba(120,120,120,.18); pointer-events:none; z-index:3; }
-.vc-now { position:absolute; left:0; right:0; border-top:2px solid var(--brand); z-index:3; pointer-events:none; }
+.vc-now { position:absolute; left:0; right:0; border-top:2px solid #8ec5ea; z-index:3; pointer-events:none; }
+.vc-next { position:absolute; left:0; right:0; border-top:2px solid var(--brand); z-index:4; pointer-events:none; }
+.vc-next span { position:absolute; right:2px; top:-16px; font-size:10px; font-weight:700; color:var(--brand); background:rgba(255,255,255,.85); padding:0 3px; border-radius:3px; }
 .vc-leg { display:flex; flex-wrap:wrap; gap:4px 12px; font-size:12px; color:var(--muted); margin-top:6px; }
 .vc-leg i { display:inline-block; width:12px; height:12px; border-radius:2px; vertical-align:-2px; margin-right:4px; border:1px solid var(--line); }
 .hl { animation:hl 2s; } @keyframes hl { 0%,40% { background:var(--tint); } }
@@ -265,6 +267,7 @@ function render() {
       c += `<div class="vc-ev vbk${b.status === "pending" ? " pend" : ""}${d.date === data.today && e <= nowM ? " done" : ""}" data-vb="${esc(b.id)}" style="top:${y(s)}px;height:${(e - s) * PX}px"><b>${hm(s)} ${esc(b.name)}</b>${b.course === "c90" ? "90分" : b.course === "c40" ? "40分" : "60分"}・${b.visit === "first" ? "初" : "2回目〜"}${b.status === "pending" ? "・決済待ち" : b.pay === "card" ? "・済" : ""}</div>`;
     }
     if (d.date === data.today && nowM > T0) c += `<div class="vc-past" style="height:${Math.min(H, y(nowM))}px"></div>${nowM < T1 ? `<div class="vc-now" style="top:${y(nowM)}px"></div>` : ""}`;
+    if (d.date === data.today && data.nextSlot != null && data.nextSlot >= T0 && data.nextSlot < T1) c += `<div class="vc-next" style="top:${y(data.nextSlot)}px"><span>最短 ${hm(data.nextSlot)}</span></div>`;
     vcols += `<div class="vc-col" data-vd="${d.date}" style="height:${H}px">${c}</div>`;
   }
   const vcal = `<div class="vc" id="vc"><div class="vc-in" style="grid-template-columns:40px repeat(${data.days.length}, minmax(92px, 31vw));">

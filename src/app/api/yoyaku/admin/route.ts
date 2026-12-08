@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { revalidatePath, revalidateTag } from "next/cache";
 import crypto from "node:crypto";
 import { getSetting, notifyChange, notifyConfirmed, push, setSetting } from "@/lib/notify";
-import { ACTIVE, COURSES, REBOOKED, addDays, daysBetween, price, defaultKind, ensureTables, fmtDate, hm, HORIZON, jstNow, kindsFor, QUICK_KEY, quickActive, strictActive, sql, stripe, visitSummary } from "@/lib/yoyaku";
+import { ACTIVE, COURSES, REBOOKED, addDays, daysBetween, price, defaultKind, ensureTables, fmtDate, hm, HORIZON, jstNow, kindsFor, QUICK_KEY, quickActive, strictActive, slotOk, bookedFor, sql, stripe, visitSummary } from "@/lib/yoyaku";
 
 export const dynamic = "force-dynamic";
 
@@ -121,6 +121,14 @@ export async function GET(req: Request) {
     const published = await getSetting("published_until");
     const qv = await getSetting(QUICK_KEY);
     const quick = quickActive(qv, now), strict = strictActive(qv, now);
+    // 今日、お客様がいま予約できるいちばん早い開始時刻（管理画面のカレンダーに赤線で出す）
+    let nextSlot: number | null = null;
+    {
+      const kd = published && now.date > published ? "closed" : kindOf(now.date);
+      const bk = await bookedFor(now.date, now.date);
+      for (let m = 6 * 60 + 30; m < 22 * 60 + 40 && nextSlot == null; m += 5)
+        if (COURSES.some((c) => slotOk(kd, c, m, bk, 0, now.min, quick, kindOf.ns(now.date), strict))) nextSlot = m;
+    }
     const blocked = await sql(`SELECT id, tel, mail, name, created_at FROM blocked ORDER BY id DESC`);
     // お客様ごとの、これまでのキャンセル回数（電話番号かメールが一致）
     const stats = await sql<{ id: string; cancels: string }>(
@@ -153,7 +161,7 @@ export async function GET(req: Request) {
       `SELECT f.booking_id, f.created_at, f.updated_at, f.body, f.label, f.publish_ok, f.published, b.date
        FROM feedback f JOIN bookings b ON b.id = f.booking_id ORDER BY f.updated_at DESC LIMIT 100`,
     );
-    return NextResponse.json({ today: now.date, days, bookings, ntfy, published, quick, strict, blocked, blocks, feedback });
+    return NextResponse.json({ today: now.date, days, bookings, ntfy, published, quick, strict, nextSlot, blocked, blocks, feedback });
   } catch (e) {
     console.error(e);
     return NextResponse.json({ error: "読み込めませんでした。" }, { status: 500 });
