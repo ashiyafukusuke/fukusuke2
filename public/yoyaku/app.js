@@ -82,24 +82,36 @@ function slots(s, c) {
   return out;
 }
 // その日の営業時間（終わりの時間まで）。予約が入っている時間は、日付を押したあとの開始時間で選べなくなる
+// 福助が閉じた時間と、今日のすでに締め切った時間は営業時間に含めない（朝・夜の枠ごと出し入れする）
 function hoursText(s, c) {
-  const k = kindOf(s), morning = `朝 ${hm(MORNING.s)}〜${hm(MORNING.e)}`;
-  if (c.morningOnly) return morning;
-  if (k === "full") return `${hm(MORNING.s)}〜${hm(hoursOf(k).e)}`;
-  const h = hoursOf(k, nsOf(s));
-  return `${morning}<br>夜 ${hm(h.s)}〜${hm(h.e)}`;
+  const b = av.booked; av.booked = b.filter(x => x.blk);
+  let sl; try { sl = slots(s, c).filter(x => !x.taken); } finally { av.booked = b; }
+  const am = sl.some(x => x.morning), pm = sl.some(x => !x.morning);
+  const k = kindOf(s), h = hoursOf(k, nsOf(s)), out = [], now = ahead(s) === 0; // 今日は、今から受け付けられる時間から
+  const amS = now ? sl.find(x => x.morning)?.m : MORNING.s, pmS = now ? sl.find(x => !x.morning)?.m : h.s;
+  if (k === "full" && pm) return `${hm(am ? amS : pmS)}〜${hm(h.e)}`;
+  if (am) out.push(`朝 ${hm(amS)}〜${hm(MORNING.e)}`);
+  if (pm) out.push(`夜 ${hm(pmS)}〜${hm(h.e)}`);
+  return out.join("<br>");
 }
 // 日付を押す前に、近い営業日の営業時間を一覧で見せる（空きのない日は出さない）
 function nearHtml(c) {
   const rows = [];
   for (let i = 0; i <= HORIZON && rows.length < 7; i++) {
     const s = addD(today(), i); if (!slots(s, c).some(x => !x.taken)) continue;
-    const txt = hoursText(s, c);
+    const txt = hoursText(s, c), cap = capacity(s, c);
+    // 記号はカレンダーと同じ（◎ 空きあり／▲ 空き少なめ／残1）。朝・夜だけの日はもともと枠が少ないので、予約がなければ◎にする
+    const mk = cap >= Math.min(4, emptyCap(s, c)) ? "◎" : cap >= 2 ? "▲" : "残1";
     const p = price(c, ui.visit, ui.pay, ahead(s));
-    rows.push(`<button type="button" class="near-row" data-d="${s}" data-near="1" aria-pressed="${ui.date === s}"><span class="nr-d">${fmt(s)}${i === 0 ? "<em>今日</em>" : ""}</span><span class="nr-t">${txt}</span>${p.eb ? `<span class="nr-e">−${p.eb.toLocaleString()}円</span>` : ""}</button>`);
+    rows.push(`<button type="button" class="near-row" data-d="${s}" data-near="1" aria-pressed="${ui.date === s}"><span class="nr-d">${fmt(s)}${i === 0 ? "<em>今日</em>" : p.eb ? `<em>−${p.eb.toLocaleString()}円</em>` : ""}</span><span class="nr-m">${mk}</span><span class="nr-t">${txt.split("<br>").map(t => `<span>${t}</span>`).join("")}</span></button>`);
   }
   if (!rows.length) return "";
-  return `<div class="near"><h3>直近の営業時間</h3><p>押すと、その日の開始時間を選べます。ご予約が入っている時間は選べません。</p>${rows.join("")}</div>`;
+  return `<div class="near"><h3>直近の営業時間</h3><p>押すと、その日の開始時間を選べます。ご予約が入っている時間は選べません。<br>◎ 空きあり　▲ 空き少なめ　残1 残り1枠</p>${rows.join("")}</div>`;
+}
+// 予約が1件もなかった場合の枠の数（福助が閉じた時間は残す）
+function emptyCap(s, c) {
+  const b = av.booked; av.booked = b.filter(x => x.blk);
+  try { return capacity(s, c); } finally { av.booked = b; }
 }
 function capacity(s, c) {
   let n = 0, next = -1; for (const x of slots(s, c).filter(x => !x.taken)) if (x.m >= next) { n++; next = x.m + c.min + GAP; } return n;
