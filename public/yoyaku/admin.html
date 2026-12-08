@@ -275,12 +275,14 @@ function render() {
   const upN = (data.bookings || []).filter(b => b.date >= data.today).length;
   app.innerHTML = `<h1>予約の管理</h1>
     <div class="secbar"><button class="btn ghost" id="secall" type="button">すべて畳む</button></div>
-    ${sec("cal", "予約カレンダー", data.quick ? "今日は直前受付中" : "", `
+    ${sec("cal", "予約カレンダー", data.quick ? "今日は直前受付中" : data.strict ? "今日は直前受付なし" : "", `
       <div class="quick${data.quick ? " on" : ""}">${data.quick
         ? `<strong>今日は直前受付中（開始10分前まで）</strong><button class="btn" id="qoff" type="button">直前受付を解除する</button>`
-        : `<span>今日の受付：開始1時間前まで</span><button class="btn" id="qon" type="button">今日だけ直前受付にする</button>`}
+        : data.strict
+        ? `<strong>今日は直前受付なし（すべて開始1時間前まで）</strong><button class="btn ghost" id="qreset" type="button">いつもの受付に戻す</button><button class="btn" id="qon" type="button">今日だけ直前受付にする</button>`
+        : `<span>今日の受付：開始1時間前まで（予約のあと60分以内に始まる枠は10分前まで）</span><button class="btn" id="qon" type="button">今日だけ直前受付にする</button><button class="btn" id="qoff" type="button">直前受付を解除する</button>`}
         <button class="btn ghost" id="closeday" type="button">今日の営業を終了</button>
-        <small>直前受付は、今日の予約が入るか、今日の営業（22:40）が終わると、自動で1時間前に戻ります。「今日の営業を終了」は、いまから22:40までの空いている時間をまとめてブロックします（予約は消えません。ブロックはカレンダーから外せます）。</small></div>
+        <small>直前受付は、今日の予約が入るか、今日の営業（22:40）が終わると、自動で1時間前に戻ります。「直前受付を解除する」を押すと、今日いっぱい、予約のあと60分以内の枠も含めて、すべて開始1時間前まで（朝の枠は前日22:00まで）になります。翌日にはいつもの受付に戻ります。「今日の営業を終了」は、いまから22:40までの空いている時間をまとめてブロックします（予約は消えません。ブロックはカレンダーから外せます）。</small></div>
       ${vcal}`)}
     ${sec("list", "これからの予約", `${upN}件`, `${list}${pastList}`)}
     ${sec("block", "予約ブロック", `休憩・外出など　${(data.blocks || []).length}件`, `
@@ -481,6 +483,7 @@ function render() {
     load();
   };
   const qf = document.getElementById("qoff"); if (qf) qf.onclick = () => setQuick(false);
+  const qr = document.getElementById("qreset"); if (qr) qr.onclick = () => setQuick("reset");
   const setNs = async min => {
     const d = document.getElementById("nsd").value; if (!d) return;
     try { await api("POST", { nightStart: { date: d, min } }); } catch (e) { alert(e.message); }

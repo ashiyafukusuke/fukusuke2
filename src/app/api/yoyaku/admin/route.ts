@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { revalidatePath, revalidateTag } from "next/cache";
 import crypto from "node:crypto";
 import { getSetting, notifyChange, notifyConfirmed, push, setSetting } from "@/lib/notify";
-import { ACTIVE, COURSES, REBOOKED, addDays, daysBetween, price, defaultKind, ensureTables, fmtDate, hm, HORIZON, jstNow, kindsFor, QUICK_KEY, quickActive, sql, stripe, visitSummary } from "@/lib/yoyaku";
+import { ACTIVE, COURSES, REBOOKED, addDays, daysBetween, price, defaultKind, ensureTables, fmtDate, hm, HORIZON, jstNow, kindsFor, QUICK_KEY, quickActive, strictActive, sql, stripe, visitSummary } from "@/lib/yoyaku";
 
 export const dynamic = "force-dynamic";
 
@@ -119,7 +119,8 @@ export async function GET(req: Request) {
     );
     const ntfy = await getSetting("ntfy_topic");
     const published = await getSetting("published_until");
-    const quick = quickActive(await getSetting(QUICK_KEY), now);
+    const qv = await getSetting(QUICK_KEY);
+    const quick = quickActive(qv, now), strict = strictActive(qv, now);
     const blocked = await sql(`SELECT id, tel, mail, name, created_at FROM blocked ORDER BY id DESC`);
     // お客様ごとの、これまでのキャンセル回数（電話番号かメールが一致）
     const stats = await sql<{ id: string; cancels: string }>(
@@ -152,7 +153,7 @@ export async function GET(req: Request) {
       `SELECT f.booking_id, f.created_at, f.updated_at, f.body, f.label, f.publish_ok, f.published, b.date
        FROM feedback f JOIN bookings b ON b.id = f.booking_id ORDER BY f.updated_at DESC LIMIT 100`,
     );
-    return NextResponse.json({ today: now.date, days, bookings, ntfy, published, quick, blocked, blocks, feedback });
+    return NextResponse.json({ today: now.date, days, bookings, ntfy, published, quick, strict, blocked, blocks, feedback });
   } catch (e) {
     console.error(e);
     return NextResponse.json({ error: "読み込めませんでした。" }, { status: 500 });
@@ -366,7 +367,12 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true, added });
     }
     if (typeof b.quick === "boolean") {
-      await setSetting(QUICK_KEY, b.quick ? jstNow().date : "");
+      // true：今日だけ直前受付　false：今日は直前受付を止める（店にいる時間帯のルールも止める）
+      await setSetting(QUICK_KEY, (b.quick ? "" : "off:") + jstNow().date);
+      return NextResponse.json({ ok: true });
+    }
+    if (b.quick === "reset") {
+      await setSetting(QUICK_KEY, "");
       return NextResponse.json({ ok: true });
     }
     if (typeof b.publish === "string" && (b.publish === "" || /^\d{4}-\d{2}-\d{2}$/.test(b.publish))) {
