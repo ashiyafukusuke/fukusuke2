@@ -351,7 +351,7 @@ function render() {
       <label class="legend" for="thc" style="display:block;margin-top:8px;">セルフケア</label>
       <textarea id="thc" rows="3" style="width:100%;max-width:520px;">${esc((data.thanks && data.thanks.care) || "")}</textarea>
       <p><button class="btn" id="thsave" type="button">保存</button></p>
-      <p class="legend" style="margin:0;">このほか、最新のお知らせ・営業スケジュール・通う頻度・感想・クチコミ・問い合わせ・LINEのリンクと、住所・電話番号が自動で入ります。</p>`)}
+      <p class="legend" style="margin:0;">このほか、最新のお知らせ・営業スケジュールと通う頻度・ご感想（クチコミ／名前なし）・ご連絡先（LINE）と、住所・電話番号が自動で入ります。</p>`)}
     ${sec("other", "その他の設定", "スマホ通知・STORESからの取り込み", `
     <h2>スマホ通知（ntfy）</h2>
       <p class="legend">スマホに「ntfy」アプリを入れ、下の合言葉を登録（Subscribe to topic）すると、予約が入ったときに通知が届きます。通知には日時とコースだけを載せ、お客様の名前や連絡先は載せません。</p>
