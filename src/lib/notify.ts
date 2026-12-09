@@ -250,35 +250,12 @@ const REVIEW_URL = "https://g.page/r/CaoAg3nozhsxEAE/review";
 // 名前を出さずに感想を書けるページ（イタキモのサイト内）
 const FEEDBACK_URL = "https://www.itakimo.net/kansou";
 
-// ご来店の翌日に送るお礼のメール。クチコミのご案内は、お一人に一度だけ（以前にお礼メールを送った方には短いお礼だけ）
+// ご来店の翌日に送るお礼のメール（初めての方も2回目以降の方も同じ形。クチコミはお願いせず、リンクを並べるだけ）
 export async function sendThanks(id: string) {
   try {
     const rows = await sql<Row>(`SELECT * FROM bookings WHERE id = $1 AND status = 'confirmed'`, [id]);
     const r = rows[0];
     if (!r || !r.mail) return;
-    // 電話番号かメールが同じ方に、以前お礼メールを送っていれば、短いお礼だけにする
-    const prior = await sql<{ n: string }>(
-      `SELECT count(*) AS n FROM bookings WHERE id <> $1 AND thanked_at IS NOT NULL AND ((tel IS NOT NULL AND tel = $2) OR (mail IS NOT NULL AND lower(mail) = lower($3)))`,
-      [id, r.tel, r.mail],
-    );
-    if (Number(prior[0]?.n || 0) > 0) {
-      const short = [
-        `${r.name} 様`,
-        ``,
-        `足つぼ専門店イタキモの福助です。`,
-        `昨日も足を運んでいただき、ありがとうございました。`,
-        ``,
-        `その後、足の具合はいかがでしょうか。`,
-        `気になることがあれば、このメールへの返信でいつでも教えてください。`,
-        ``,
-        `またお会いできる日を、楽しみにしています。`,
-        ``,
-        `足つぼ専門店 イタキモ　福助`,
-        `https://www.itakimo.net/`,
-      ].join("\n");
-      await withTimeout(sendMail(r.mail, `【イタキモ】昨日もありがとうございました`, short));
-      return;
-    }
     // 名前を出さずに感想を書ける専用リンク（予約ごとに1つ）
     let fb = r.fb_token;
     if (!fb) {
@@ -287,33 +264,39 @@ export async function sendThanks(id: string) {
       const again = await sql<{ fb_token: string | null }>(`SELECT fb_token FROM bookings WHERE id = $1`, [id]);
       fb = again[0]?.fb_token || fb;
     }
+    const repeat = r.visit !== "first";
     const text = [
       `${r.name} 様`,
       ``,
       `足つぼ専門店イタキモの福助です。`,
-      `昨日はご来店いただき、ありがとうございました。`,
+      repeat ? `昨日も足を運んでいただき、ありがとうございました。` : `昨日はご来店いただき、ありがとうございました。`,
       ``,
       `その後、足の具合はいかがでしょうか。`,
       `気になることがあれば、このメールへの返信でいつでも教えてください。`,
       ``,
-      `ひとつだけ、ご案内させてください。`,
-      `よろしければ、昨日の施術の感想をGoogleのクチコミに残していただけると嬉しいです。良かったところも、合わなかったところも、そのまま書いていただいてかまいません。`,
-      REVIEW_URL,
-      `お名前を出さずに書きたい方は、こちらからどうぞ。サイトに載せるかどうかも選べます。`,
-      `${FEEDBACK_URL}?t=${fb}`,
-      ``,
-      `1日たったからこそ分かる感覚も、イタキモが気になっている方にとって、知りたいことだと思います。`,
-      `また、いただいた感想は私の励みになるとともに、技術をさらに上げるための貴重なフィードバックになります。`,
-      ``,
-      `とはいえ、Googleのクチコミは書くのに少し手間がかかるものだと、私も分かっています。書かなかったからといって、何かが変わることはありません。次のご予約も、気になることのご相談も、これまでどおり気軽にお寄せください。`,
-      `このご案内は、お一人に一度だけお送りしています。もし、また届いたとしたら、それはシステムのバグなので、教えていただけるとありがたいです（笑）`,
-      ``,
       `またお会いできる日を、楽しみにしています。`,
       ``,
+      `――――――――――`,
+      `■ 営業スケジュール`,
+      `https://www.itakimo.net/first#calendar`,
+      ``,
+      `■ ご意見・ご感想（お名前を出さずに送れます）`,
+      `${FEEDBACK_URL}?t=${fb}`,
+      ``,
+      `■ Googleのクチコミ`,
+      REVIEW_URL,
+      ``,
+      `■ 直接のお問い合わせ`,
+      `このメールへの返信、または fukusuke@itakimo.net`,
+      ``,
+      `■ LINE公式アカウント（営業日やお知らせを配信しています）`,
+      `https://line.me/R/ti/p/@771rbwog`,
+      `――――――――――`,
       `足つぼ専門店 イタキモ　福助`,
+      `西東京市ひばりが丘 HIBARIDO 2F R-09`,
       `https://www.itakimo.net/`,
     ].join("\n");
-    await withTimeout(sendMail(r.mail, `【イタキモ】昨日はありがとうございました`, text));
+    await withTimeout(sendMail(r.mail, repeat ? `【イタキモ】昨日もありがとうございました` : `【イタキモ】昨日はありがとうございました`, text));
   } catch (e) {
     console.error("thanks error", e);
   }

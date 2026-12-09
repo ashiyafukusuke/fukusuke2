@@ -5,7 +5,7 @@ import { sendReminder, sendThanks } from "@/lib/notify";
 export const dynamic = "force-dynamic";
 
 // 毎日夕方に Vercel の定期実行から呼ばれ、翌日のご予約の方へリマインドメールを送る（1件につき1回だけ）
-// あわせて、前日にご来店いただいた方へ、お礼のメールを送る（クチコミのご案内は、お一人に一度だけ）
+// あわせて、前日にご来店いただいた方へ、お礼のメールを送る（初めての方も2回目以降の方も）
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
   const auth = req.headers.get("authorization") || "";

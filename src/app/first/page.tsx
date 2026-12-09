@@ -173,7 +173,7 @@ export default function FirstPage() {
                 <p style={{ margin: "6px 0 0", fontSize: "12px", color: "#5c5c5c" }}>夜の特別枠の日は、日中、別のお店で施術をしてから電車で向かいます。電車の運休や大きな遅れで、開始が遅れたり、キャンセルをお願いしたりすることがあります。あらかじめご了承ください。当店の都合でキャンセルをお願いした場合は、次回の施術を無料にします。</p>
               </div>
             </div>
-            <BusinessCalendar />
+            <div id="calendar" style={{ scrollMarginTop: "90px" }}><BusinessCalendar /></div>
             <p data-ga-view="first_view_calendar" style={{ margin: "12px 0 0", fontSize: "13px", color: "#3d3a34" }}>当日のご予約も、空き枠があれば、開始1時間前までWebで承っています（朝の枠は前日22:00まで）。ご予約状況によっては、開始10分前まで受付できる場合があります。</p>
             <a href="/yoyaku" style={{ marginTop: "20px", background: "#9b321f", color: "#ffffff", textDecoration: "none", padding: "15px 44px", borderRadius: "3px", fontWeight: 500, letterSpacing: "0.12em", minHeight: "44px", display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box" }}>空き時間を見て予約する</a>
           </div>
