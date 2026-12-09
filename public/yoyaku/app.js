@@ -192,7 +192,7 @@ function trk(name, params, key) {
 }
 function render() {
   const app = document.getElementById("app");
-  const head = `<header class="top"><img class="logoimg" src="/logo/logo-horizontal-web.svg" alt="足つぼ専門店 イタキモ"><span class="badge">完全予約制</span></header>`;
+  const head = `<header class="top"><a href="/" aria-label="イタキモのサイトのトップへ"><img class="logoimg" src="/logo/logo-horizontal-web.svg" alt="足つぼ専門店 イタキモ"></a><div class="hdr-r"><span class="badge">完全予約制</span><a class="backlink" href="/">← サイトに戻る</a></div></header>`;
   if (!av) {
     app.innerHTML = `<div class="wrap">${head}${loadErr ? `<div class="err" role="alert">${esc(loadErr)}</div>` : `<p class="note">空き状況を読み込んでいます…</p>`}</div>`;
     return;
