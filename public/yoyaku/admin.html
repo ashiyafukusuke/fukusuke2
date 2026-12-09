@@ -55,15 +55,15 @@ select { font:inherit; font-size:15px; padding:8px; border:1px solid var(--line)
 .pub .row { display:flex; flex-wrap:wrap; gap:8px; }
 .vc { max-height:72vh; overflow:auto; border:1px solid var(--line); border-radius:6px; background:#fff; position:relative; -webkit-overflow-scrolling:touch; }
 .vc-in { display:grid; position:relative; }
-.vc-h { position:sticky; top:0; z-index:3; background:var(--soft); border-bottom:1px solid var(--line); text-align:center; font-size:12px; line-height:1.3; padding:4px 0; }
+.vc-h { position:sticky; top:0; z-index:4; background:var(--soft); border-bottom:1px solid var(--line); text-align:center; font-size:12px; line-height:1.3; padding:4px 0; }
 .vc-h b { display:block; font-size:14px; }
 .vc-h.today { background:var(--brand); color:#fff; }
 .vc-h.sat { color:#2a5d9f; } .vc-h.sun { color:var(--brand); } .vc-h.today.sat, .vc-h.today.sun { color:#fff; }
-.vc-corner { position:sticky; top:0; left:0; z-index:4; background:var(--soft); border-bottom:1px solid var(--line); }
-.vc-ax { position:sticky; left:0; z-index:2; background:#fff; border-right:1px solid var(--line); font-size:10px; color:var(--muted); }
+.vc-corner { position:sticky; top:0; left:0; z-index:6; background:var(--soft); border-bottom:1px solid var(--line); }
+.vc-ax { position:sticky; left:0; z-index:5; background:#fff; box-shadow:2px 0 4px rgba(0,0,0,.06); border-right:1px solid var(--line); font-size:10px; color:var(--muted); }
 .vc-ax span { position:absolute; right:3px; transform:translateY(-50%); }
 .vc-ax span:first-child { transform:none; }
-.vc-col { position:relative; border-left:1px solid var(--line); background:repeating-linear-gradient(135deg,#f1efea 0 6px,#e8e5df 6px 12px); }
+.vc-col { position:relative; isolation:isolate; border-left:1px solid var(--line); background:repeating-linear-gradient(135deg,#f1efea 0 6px,#e8e5df 6px 12px); }
 .vc-line { position:absolute; left:0; right:0; border-top:1px solid #d6d2c9; z-index:1; }
 .vc-tick { position:absolute; left:0; right:0; border-top:1px dotted #dcd8cf; z-index:1; pointer-events:none; }
 .vc-open { position:absolute; left:0; right:0; background:#fff; }
