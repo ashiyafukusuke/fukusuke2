@@ -253,7 +253,9 @@ summary {
     display: block !important;
   }
   .menu-grid > div {
-    display: block;
+    /* 中身のまとまりは中央に置き、行は左揃えのまま */
+    display: grid;
+    justify-content: center;
     padding: 20px 0 !important;
     border-left: 0 !important;
     border-top: 1px solid #ebe9e4;
