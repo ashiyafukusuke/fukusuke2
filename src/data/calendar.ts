@@ -61,7 +61,7 @@ export const months: MonthCalendar[] = [
       31: "full",
     },
     notes: {},
-    footnote: "年末年始も営業します。12月30日（水）・31日（木）と1月1日（金・祝）は通しの日（6:30–22:40）です。1月2日（土）・3日（日）はイベント出店のためお休みです。",
+    footnote: "年末年始も営業します。12月30日（水）・31日（木）と1月1日（金・祝）は通しの日（6:30–22:40）です。1月2日（土）・3日（日）は、イベント出店のため午前中（6:30–12:00）のみの営業です。",
   },
 ];
 
@@ -89,7 +89,7 @@ const HOLIDAYS: Record<string, number[]> = {
 };
 const NOTES: Record<string, Record<number, string>> = {
   "2026-11": { 29: "足ツボグランプリ2026 決勝大会 出場のため休業" },
-  "2027-1": { 2: "イベント出店のため休業", 3: "イベント出店のため休業" },
+  "2027-1": { 2: "午前のみ（6:30–12:00）・午後はイベント出店", 3: "午前のみ（6:30–12:00）・午後はイベント出店" },
 };
 export function holidaysOf(year: number, month: number) {
   return HOLIDAYS[`${year}-${month}`] ?? months.find((c) => c.year === year && c.month === month)?.holidays ?? [];
