@@ -5,7 +5,7 @@ import { sendReminder, sendThanks } from "@/lib/notify";
 export const dynamic = "force-dynamic";
 
 // 毎日夕方に Vercel の定期実行から呼ばれ、翌日のご予約の方へリマインドメールを送る（1件につき1回だけ）
-// あわせて、前日に初めてご来店いただいた方へ、お礼のメールを一度だけ送る
+// あわせて、前日にご来店いただいた方へ、お礼のメールを送る（クチコミのご案内は、お一人に一度だけ）
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
   const auth = req.headers.get("authorization") || "";
@@ -27,7 +27,7 @@ export async function GET(req: Request) {
     await sql(`ALTER TABLE bookings ADD COLUMN IF NOT EXISTS thanked_at timestamptz`);
     const yesterday = addDays(jstNow().date, -1);
     const visited = await sql<{ id: string }>(
-      `UPDATE bookings SET thanked_at = now() WHERE date = $1 AND status = 'confirmed' AND visit = 'first' AND mail IS NOT NULL AND thanked_at IS NULL RETURNING id`,
+      `UPDATE bookings SET thanked_at = now() WHERE date = $1 AND status = 'confirmed' AND mail IS NOT NULL AND thanked_at IS NULL RETURNING id`,
       [yesterday],
     );
     for (const r of visited) await sendThanks(r.id);
