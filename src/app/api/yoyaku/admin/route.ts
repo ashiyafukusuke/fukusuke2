@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { revalidatePath, revalidateTag } from "next/cache";
 import crypto from "node:crypto";
-import { getSetting, notifyChange, notifyConfirmed, push, setSetting } from "@/lib/notify";
+import { getSetting, notifyChange, notifyConfirmed, push, setSetting, thanksTexts } from "@/lib/notify";
 import { ACTIVE, COURSES, REBOOKED, addDays, daysBetween, price, defaultKind, ensureTables, fmtDate, hm, HORIZON, jstNow, kindsFor, QUICK_KEY, quickActive, strictActive, slotOk, bookedFor, sql, stripe, visitSummary } from "@/lib/yoyaku";
 
 export const dynamic = "force-dynamic";
@@ -161,7 +161,7 @@ export async function GET(req: Request) {
       `SELECT f.booking_id, f.created_at, f.updated_at, f.body, f.label, f.publish_ok, f.published, b.date
        FROM feedback f JOIN bookings b ON b.id = f.booking_id ORDER BY f.updated_at DESC LIMIT 100`,
     );
-    return NextResponse.json({ today: now.date, days, bookings, ntfy, published, quick, strict, nextSlot, blocked, blocks, feedback });
+    return NextResponse.json({ today: now.date, days, bookings, ntfy, published, quick, strict, nextSlot, thanks: await thanksTexts(), blocked, blocks, feedback });
   } catch (e) {
     console.error(e);
     return NextResponse.json({ error: "読み込めませんでした。" }, { status: 500 });
@@ -347,6 +347,11 @@ export async function POST(req: Request) {
       if (m !== null && !(Number.isInteger(m) && m >= 9 * 60 && m < 21 * 60 + 10 && m % 10 === 0)) return NextResponse.json({ error: "開始時刻は9:00〜21:00の10分刻みで選んでください。" }, { status: 400 });
       const r = await sql(`UPDATE open_days SET night_start = $2 WHERE date = $1 AND kind = 'night' RETURNING date`, [b.nightStart.date, m]);
       if (!r.length) return NextResponse.json({ error: "夜の日にだけ設定できます。" }, { status: 400 });
+      return NextResponse.json({ ok: true });
+    }
+    if (typeof b.thanksNote === "string" && typeof b.thanksCare === "string") {
+      await setSetting("thanks_note", b.thanksNote.trim().slice(0, 600));
+      await setSetting("thanks_care", b.thanksCare.trim().slice(0, 600));
       return NextResponse.json({ ok: true });
     }
     if (typeof b.ntfy === "string") {

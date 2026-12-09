@@ -1,4 +1,5 @@
 // 予約が確定したときの連絡：お客様への確認メール・店主へのメール・店主のスマホ通知（ntfy）
+import { news } from "@/data/news";
 import { randomBytes } from "node:crypto";
 import { fmtDate, hm, kindsFor, manageUrl, MAX_CHANGES, site, sql, visitSummary } from "@/lib/yoyaku";
 
@@ -46,6 +47,19 @@ export async function getSetting(key: string) {
   await sql(`CREATE TABLE IF NOT EXISTS settings (key text PRIMARY KEY, value text)`);
   const r = await sql<{ value: string }>(`SELECT value FROM settings WHERE key = $1`, [key]);
   return r[0]?.value || "";
+}
+// 一度も保存していない設定は null（初期値を使うため）
+export async function getSettingRaw(key: string) {
+  await sql(`CREATE TABLE IF NOT EXISTS settings (key text PRIMARY KEY, value text)`);
+  const r = await sql<{ value: string | null }>(`SELECT value FROM settings WHERE key = $1`, [key]);
+  return r.length ? r[0].value ?? "" : null;
+}
+// お礼メールに入れる「今週のひとこと」と「セルフケア」（管理画面で書き換える）
+export const THANKS_NOTE_DEFAULT = "雨の日が多く、寒暖差もある一週間です。体調を崩しやすい時期なので、どうぞご自愛ください。";
+export const THANKS_CARE_DEFAULT = "お風呂上がりや寝る前に、足の指を一本ずつ、ゆっくり回してみてください。施術のあとの軽さを思い出すきっかけになると思います。";
+export async function thanksTexts() {
+  const n = await getSettingRaw("thanks_note"), c = await getSettingRaw("thanks_care");
+  return { note: n === null ? THANKS_NOTE_DEFAULT : n, care: c === null ? THANKS_CARE_DEFAULT : c };
 }
 export async function setSetting(key: string, value: string) {
   await sql(`CREATE TABLE IF NOT EXISTS settings (key text PRIMARY KEY, value text)`);
@@ -265,6 +279,8 @@ export async function sendThanks(id: string) {
       fb = again[0]?.fb_token || fb;
     }
     const repeat = r.visit !== "first";
+    const { note, care } = await thanksTexts();
+    const latest = news[0];
     const text = [
       `${r.name} 様`,
       ``,
@@ -273,12 +289,18 @@ export async function sendThanks(id: string) {
       ``,
       `その後、足の具合はいかがでしょうか。`,
       `気になることがあれば、このメールへの返信でいつでも教えてください。`,
+      ...(note.trim() ? [``, note.trim()] : []),
+      ...(care.trim() ? [``, `【セルフケア】`, care.trim()] : []),
       ``,
       `またお会いできる日を、楽しみにしています。`,
       ``,
       `――――――――――`,
+      ...(latest ? [`■ お知らせ`, latest.title, `https://www.itakimo.net/news#${latest.id}`, ``] : []),
       `■ 営業スケジュール`,
       `https://www.itakimo.net/first#calendar`,
+      ``,
+      `■ どれくらいの頻度で通えばいい？`,
+      `https://www.itakimo.net/hindo`,
       ``,
       `■ ご意見・ご感想（お名前を出さずに送れます）`,
       `${FEEDBACK_URL}?t=${fb}`,
@@ -289,11 +311,13 @@ export async function sendThanks(id: string) {
       `■ 直接のお問い合わせ`,
       `このメールへの返信、または fukusuke@itakimo.net`,
       ``,
-      `■ LINE公式アカウント（営業日やお知らせを配信しています）`,
+      `■ LINE公式アカウント`,
+      `営業日やお知らせを配信しています。LINEのチャット機能で、ご要望や変更のご依頼、予約の調整なども承ります。`,
       `https://line.me/R/ti/p/@771rbwog`,
       `――――――――――`,
       `足つぼ専門店 イタキモ　福助`,
       `西東京市ひばりが丘 HIBARIDO 2F R-09`,
+      `TEL ${SHOP_TEL}`,
       `https://www.itakimo.net/`,
     ].join("\n");
     await withTimeout(sendMail(r.mail, repeat ? `【イタキモ】昨日もありがとうございました` : `【イタキモ】昨日はありがとうございました`, text));

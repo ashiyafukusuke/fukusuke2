@@ -344,6 +344,14 @@ function render() {
       ${(data.blocked || []).length ? data.blocked.map(x => `<div class="bk" style="border:1px solid var(--line);border-radius:6px;margin-bottom:6px;"><span class="t" style="font-size:13px;">${esc((x.created_at || "").slice(0,10))}</span><span>${esc(x.name || "")}　${esc(x.tel || "")} ${esc(x.mail || "")}</span><span></span><span><button class="btn ghost" data-unblock="${x.id}">解除</button></span></div>`).join("") : `<p class="legend">ありません。</p>`}
       <p class="legend">ここにある電話番号・メールアドレスでは、新しい予約を受け付けません（お客様には「お問い合わせフォームからご連絡ください」と表示）。</p>
     `)}
+    ${sec("thanks", "お礼メールの文面", "今週のひとこと・セルフケア", `
+      <p class="legend" style="margin-top:0;">ご来店の翌日（18:00ごろ）に届くお礼メールに入ります。空欄にすると、その段落は入りません。週ごとに書き換えてください。</p>
+      <label class="legend" for="thn">今週のひとこと（季節・天気など）</label>
+      <textarea id="thn" rows="3" style="width:100%;max-width:520px;">${esc((data.thanks && data.thanks.note) || "")}</textarea>
+      <label class="legend" for="thc" style="display:block;margin-top:8px;">セルフケア</label>
+      <textarea id="thc" rows="3" style="width:100%;max-width:520px;">${esc((data.thanks && data.thanks.care) || "")}</textarea>
+      <p><button class="btn" id="thsave" type="button">保存</button></p>
+      <p class="legend" style="margin:0;">このほか、最新のお知らせ・営業スケジュール・通う頻度・感想・クチコミ・問い合わせ・LINEのリンクと、住所・電話番号が自動で入ります。</p>`)}
     ${sec("other", "その他の設定", "スマホ通知・STORESからの取り込み", `
     <h2>スマホ通知（ntfy）</h2>
       <p class="legend">スマホに「ntfy」アプリを入れ、下の合言葉を登録（Subscribe to topic）すると、予約が入ったときに通知が届きます。通知には日時とコースだけを載せ、お客様の名前や連絡先は載せません。</p>
@@ -478,6 +486,10 @@ function render() {
   const addD = (s, n) => new Date(Date.parse(s + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
   const satOf = s => addD(s, 6 - new Date(s + "T00:00:00Z").getUTCDay());
   const thisSat = satOf(data.today);
+  const ths = document.getElementById("thsave"); if (ths) ths.onclick = async () => {
+    try { await api("POST", { thanksNote: document.getElementById("thn").value, thanksCare: document.getElementById("thc").value }); alert("保存しました。次のお礼メールから使われます。"); } catch (e) { alert(e.message); }
+    load();
+  };
   const setQuick = async v => { try { await api("POST", { quick: v }); } catch (e) { alert(e.message); } load(); };
   const qn = document.getElementById("qon"); if (qn) qn.onclick = () => setQuick(true);
   const cd = document.getElementById("closeday"); if (cd) cd.onclick = async () => {
