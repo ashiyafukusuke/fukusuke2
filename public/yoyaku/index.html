@@ -119,6 +119,8 @@ h3 { font-family:var(--mincho); font-weight:500; font-size:18px; margin:0; }
 .wd.sun { color:var(--brand); }
 .day { appearance:none; border:1px solid var(--line); background:var(--raised); border-radius:3px; min-height:56px; padding:5px 1px 3px; display:flex; flex-direction:column; align-items:center; gap:1px; cursor:pointer; font:inherit; color:var(--ink); }
 .day:disabled { background:var(--paper); opacity:.35; cursor:default; }
+.day.today { border-color:var(--brand); }
+.day.today .o { font-size:8.5px; letter-spacing:-.04em; }
 .day[aria-pressed="true"] { background:var(--night); color:var(--paper); border-color:var(--night); }
 .day .n { font-family:var(--num); font-size:15px; font-weight:500; line-height:1.1; }
 .day .s { font-size:11px; font-weight:700; line-height:13px; height:13px; }
@@ -206,6 +208,6 @@ h3 { font-family:var(--mincho); font-weight:500; font-size:18px; margin:0; }
 <div class="demo" id="testbar" hidden>テスト環境です。お金は動きません（Stripeのテストカードを使います）。</div>
 <div id="app"></div>
 <script>if (location.hostname !== "www.itakimo.net" && location.hostname !== "itakimo.net") document.getElementById("testbar").hidden = false;</script>
-<script src="/yoyaku/app.js?v=9"></script>
+<script src="/yoyaku/app.js?v=10"></script>
 </body>
 </html>

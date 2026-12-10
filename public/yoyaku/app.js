@@ -242,8 +242,10 @@ function render() {
       const s = `${y}-${pad(mo+1)}-${pad(n)}`, ok = slots(s,c).some(x => !x.taken), cap = ok ? capacity(s,c) : 0;
       const p = ok ? price(c, ui.visit, ui.pay, ahead(s)) : null;
       const st = !ok ? "" : kindOf(s) === "night" ? `<span class="am">朝</span><span class="pm">夜</span>` : cap >= 4 ? "◎" : cap >= 2 ? "▲" : "残1";
-      const o = ok && p.eb ? `−${p.eb.toLocaleString()}円` : ok && ahead(s) === 0 ? "当日" : "";
-      cells += `<button type="button" class="day" data-d="${s}" ${ok?"":"disabled"} aria-pressed="${ui.date === s}" aria-label="${fmt(s)}${ok?"":"、予約できません"}"><span class="n">${n}</span><span class="s">${st}</span><span class="o">${o}</span></button>`;
+      // 今日の日付は、空きがあれば「本日OK」。早割の付かない日を損に見せないため、取れることを見せる
+      const isToday = ok && ahead(s) === 0;
+      const o = ok && p.eb ? `−${p.eb.toLocaleString()}円` : isToday ? "本日OK" : "";
+      cells += `<button type="button" class="day${isToday ? " today" : ""}" data-d="${s}" ${ok?"":"disabled"} aria-pressed="${ui.date === s}" aria-label="${fmt(s)}${ok?"":"、予約できません"}"><span class="n">${n}</span><span class="s">${st}</span><span class="o">${o}</span></button>`;
     }
     main += `<h2>${ui.mstep === "cal" ? "新しい日時を選ぶ" : "日時を選ぶ"}</h2>
       <p class="lead">当日のご予約は、開始1時間前まで受け付けています。ご予約状況によっては、開始10分前まで受付できる場合があります。日付の下の数字が早割の金額です。</p>
